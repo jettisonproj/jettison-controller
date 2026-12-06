@@ -6,10 +6,9 @@ ARG TARGETARCH
 WORKDIR /workspace
 
 # Copy the go source
-COPY go.mod go.mod
-COPY go.sum go.sum
-COPY cmd/main.go cmd/main.go
+COPY go.mod go.sum ./
 COPY api/ api/
+COPY cmd/main.go cmd/main.go
 COPY internal/ internal/
 COPY test/ test/
 COPY testdata/ testdata/

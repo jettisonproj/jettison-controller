@@ -266,6 +266,7 @@ spec:
       - "{{inputs.parameters.argocd-app-namespace}}"
       - "{{inputs.parameters.argocd-app-name}}"
       - "/tmp/jettison-deploy-step-status.txt"
+      - "/tmp/jettison-deploy-artifacts-keys.json"
       volumeMounts:
       - name: github-key
         mountPath: /github-key
@@ -279,6 +280,10 @@ spec:
       - name: jettison-deploy-step-status
         valueFrom:
           path: /tmp/jettison-deploy-step-status.txt
+      - name: jettison-deploy-artifacts-keys
+        valueFrom:
+          path: /tmp/jettison-deploy-artifacts-keys.json
+          default: "[]"
     synchronization:
       mutexes:
         - name: "{{inputs.parameters.deploy-repo}}/{{inputs.parameters.resource-path}}"

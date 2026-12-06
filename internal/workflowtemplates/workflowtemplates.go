@@ -509,6 +509,7 @@ var (
 				"{{inputs.parameters.argocd-app-namespace}}",
 				"{{inputs.parameters.argocd-app-name}}",
 				"/tmp/jettison-deploy-step-status.txt",
+				"/tmp/jettison-deploy-artifacts-keys.json",
 			},
 			VolumeMounts: []corev1.VolumeMount{
 				{
@@ -536,6 +537,16 @@ var (
 					Name: "jettison-deploy-step-status",
 					ValueFrom: &workflowsv1.ValueFrom{
 						Path: "/tmp/jettison-deploy-step-status.txt",
+					},
+				},
+				// export the S3 key prefixes of the test artifacts uploaded by the
+				// Rollout analysis jobs, as a JSON array. Defaults to an empty array
+				// if the deploy is skipped or there is no Rollout analysis
+				{
+					Name: "jettison-deploy-artifacts-keys",
+					ValueFrom: &workflowsv1.ValueFrom{
+						Path:    "/tmp/jettison-deploy-artifacts-keys.json",
+						Default: workflowsv1.AnyStringPtr("[]"),
 					},
 				},
 			},
