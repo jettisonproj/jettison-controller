@@ -1,6 +1,7 @@
 package webserver
 
 import (
+	"compress/flate"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -34,6 +35,10 @@ const (
 
 var (
 	upgrader = websocket.Upgrader{
+		// Negotiate permessage-deflate (RFC 7692) with clients that support it.
+		// Messages are large JSON payloads (up to ~10MiB) which compress very well.
+		// Clients that do not support compression fall back to uncompressed frames
+		EnableCompression: true,
 		CheckOrigin: func(r *http.Request) bool {
 			return true // todo productionize
 		},
@@ -153,6 +158,14 @@ func (s *FlowWebServer) handleWebsocket(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		log.FromContext(r.Context()).Error(err, "failed to get websocket connection for request")
 		return
+	}
+
+	// Write compression is on by default once negotiated. Use the fastest level:
+	// JSON still compresses by most of the possible ratio, while keeping CPU cost
+	// low since each ~10MiB message is compressed separately per connection
+	conn.EnableWriteCompression(true)
+	if err := conn.SetCompressionLevel(flate.BestSpeed); err != nil {
+		log.FromContext(r.Context()).Error(err, "failed to set websocket compression level")
 	}
 
 	isAuxWs := r.URL.RawQuery == auxWsFlag
