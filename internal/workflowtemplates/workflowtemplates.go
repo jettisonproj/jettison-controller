@@ -18,7 +18,7 @@ const (
 	// GitHub App User Name of jettisonproj app
 	githubAppUserName = "jettisonproj[bot]"
 	// Deploy Step Image for GitHub Checks
-	deployStepsGitHubCheckImage = "ghcr.io/jettisonproj/deploy-steps/github-check:e0d5ee67db38370b45a574df26e4c98fe2b36a5c"
+	deployStepsGitHubCheckImage = "ghcr.io/jettisonproj/deploy-steps/github-check:d6acd8169148b071b2c0b116c831470414889176"
 	// Deploy Step Image for ArgoCD Config Update
 	deployStepsArgoCDImage = "ghcr.io/jettisonproj/deploy-steps/argocd:b1bd723eae2a563d92f6593bf571d8b7f6ace363"
 	// Deploy Step Image for Docker Build Diff Check
@@ -74,13 +74,20 @@ var (
 		Container: &corev1.Container{
 			Image: deployStepsGitHubCheckImage,
 			Args: []string{
-				"./github-check-start.sh",
+				"start",
+				"--app-id",
 				"{{inputs.parameters.github-app-id}}",
+				"--key-path",
 				"/github-key/private-key.pem",
+				"--repo-short",
 				"{{inputs.parameters.repo-short}}",
+				"--details-url",
 				"{{inputs.parameters.workflow-url}}",
+				"--event-type",
 				"{{inputs.parameters.event-type}}",
+				"--head-sha",
 				"{{inputs.parameters.revision}}",
+				"--output-file",
 				"/tmp/check-run-id.txt",
 			},
 			VolumeMounts: []corev1.VolumeMount{
@@ -693,13 +700,20 @@ var (
 		Container: &corev1.Container{
 			Image: deployStepsGitHubCheckImage,
 			Args: []string{
-				"./github-check-complete.sh",
+				"complete",
+				"--app-id",
 				"{{inputs.parameters.github-app-id}}",
+				"--key-path",
 				"/github-key/private-key.pem",
+				"--repo-short",
 				"{{inputs.parameters.repo-short}}",
+				"--details-url",
 				"{{inputs.parameters.workflow-url}}",
+				"--event-type",
 				"{{inputs.parameters.event-type}}",
+				"--check-run-id",
 				"{{inputs.parameters.check-run-id}}",
+				"--workflow-status",
 				"{{inputs.parameters.workflow-status}}",
 			},
 			VolumeMounts: []corev1.VolumeMount{
