@@ -34,6 +34,7 @@ const (
 
 var (
 	upgrader = websocket.Upgrader{
+		EnableCompression: true,
 		CheckOrigin: func(r *http.Request) bool {
 			return true // todo productionize
 		},
