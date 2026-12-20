@@ -21,15 +21,22 @@ spec:
       - name: event-type
       - name: revision
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/github-check:e0d5ee67db38370b45a574df26e4c98fe2b36a5c"
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:d6acd8169148b071b2c0b116c831470414889176"
       args:
-      - "./github-check-start.sh"
+      - "start"
+      - "--app-id"
       - "{{inputs.parameters.github-app-id}}"
+      - "--key-path"
       - "/github-key/private-key.pem"
+      - "--repo-short"
       - "{{inputs.parameters.repo-short}}"
+      - "--details-url"
       - "{{inputs.parameters.workflow-url}}"
+      - "--event-type"
       - "{{inputs.parameters.event-type}}"
+      - "--head-sha"
       - "{{inputs.parameters.revision}}"
+      - "--output-file"
       - "/tmp/check-run-id.txt"
       volumeMounts:
       - name: github-key
@@ -351,15 +358,22 @@ spec:
       - name: check-run-id
       - name: workflow-status
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/github-check:e0d5ee67db38370b45a574df26e4c98fe2b36a5c"
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:d6acd8169148b071b2c0b116c831470414889176"
       args:
-      - "./github-check-complete.sh"
+      - "complete"
+      - "--app-id"
       - "{{inputs.parameters.github-app-id}}"
+      - "--key-path"
       - "/github-key/private-key.pem"
+      - "--repo-short"
       - "{{inputs.parameters.repo-short}}"
+      - "--details-url"
       - "{{inputs.parameters.workflow-url}}"
+      - "--event-type"
       - "{{inputs.parameters.event-type}}"
+      - "--check-run-id"
       - "{{inputs.parameters.check-run-id}}"
+      - "--workflow-status"
       - "{{inputs.parameters.workflow-status}}"
       volumeMounts:
       - name: github-key
