@@ -24,7 +24,7 @@ const (
 	// Deploy Step Image for Docker Build Diff Check
 	deployStepsDockerBuildDiffCheckImage = "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:ba8c89a72600d23e81065c8d215ff35524d9aae8"
 	// Deploy Step Image for Docker Build
-	deployStepsDockerBuildImage = "ghcr.io/jettisonproj/deploy-steps/docker-build:fb7698e3bf1955844de2853f1d808bada9b0c797"
+	deployStepsDockerBuildImage = "ghcr.io/jettisonproj/deploy-steps/docker-build:184c55b21cc12c8322ef3914ac31155226b4fd9c"
 	// Deploy Step Image for GitHub PR Creation
 	deployStepsGitHubCreatePr = "ghcr.io/jettisonproj/deploy-steps/create-pr:636f1db062a7f8fd5b1a8d177a310e1412d525a8"
 )
