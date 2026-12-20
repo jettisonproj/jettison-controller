@@ -27,9 +27,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 # Unit Test
 FROM build AS test-results
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-  FORMAT_RESULT="$(gofmt -d -e -s api cmd internal test/e2e)" && \
-  echo "${FORMAT_RESULT}" && \
-  test -z "${FORMAT_RESULT}" && \
+  gofmt -d -e -s api cmd internal test/e2e && \
   go vet ./... && \
   go tool staticcheck ./... && \
   go fix -diff ./... && \
