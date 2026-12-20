@@ -444,6 +444,7 @@ func (s *FlowWatcher) setupWatcher() error {
 	if err != nil {
 		return fmt.Errorf("failed to get flow informer for webserver: %s", err)
 	}
+	// The unused variable is the event handler registration
 	_, err = flowInformer.AddEventHandler(s)
 	if err != nil {
 		return fmt.Errorf("failed to init flow informer for webserver: %s", err)
@@ -454,6 +455,7 @@ func (s *FlowWatcher) setupWatcher() error {
 	if err != nil {
 		return fmt.Errorf("failed to get application informer for webserver: %s", err)
 	}
+	// The unused variable is the event handler registration
 	_, err = applicationInformer.AddEventHandler(s)
 	if err != nil {
 		return fmt.Errorf("failed to init application informer for webserver: %s", err)
@@ -464,6 +466,7 @@ func (s *FlowWatcher) setupWatcher() error {
 	if err != nil {
 		return fmt.Errorf("failed to get rollout informer for webserver: %s", err)
 	}
+	// The unused variable is the event handler registration
 	_, err = rolloutInformer.AddEventHandler(s)
 	if err != nil {
 		return fmt.Errorf("failed to init rollout informer for webserver: %s", err)
@@ -474,6 +477,7 @@ func (s *FlowWatcher) setupWatcher() error {
 	if err != nil {
 		return fmt.Errorf("failed to get workflow informer for webserver: %s", err)
 	}
+	// The unused variable is the event handler registration
 	_, err = workflowInformer.AddEventHandler(s)
 	if err != nil {
 		return fmt.Errorf("failed to init workflow informer for webserver: %s", err)
@@ -492,6 +496,7 @@ func (s *FlowWatcher) setupWatcher() error {
 	if err != nil {
 		return fmt.Errorf("failed to get pod informer for webserver: %s", err)
 	}
+	// The unused variable is the event handler registration
 	_, err = podInformer.AddEventHandler(subscriptionResourceEventHandler)
 	if err != nil {
 		return fmt.Errorf("failed to init pod informer for webserver: %s", err)

@@ -9,6 +9,7 @@ import (
 
 	workflowsv1 "github.com/argoproj/argo-workflows/v3/pkg/apis/workflow/v1alpha1"
 	workflowscommon "github.com/argoproj/argo-workflows/v3/workflow/common"
+	// Register the mysql driver for database/sql. The package is not used directly
 	_ "github.com/go-sql-driver/mysql"
 )
 

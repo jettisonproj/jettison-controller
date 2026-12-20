@@ -103,6 +103,7 @@ func SyncGitHubSettingsForRepo(
 	repoName string,
 ) error {
 	log.Info("syncing GitHub settings", "repoOrg", repoOrg, "repoName", repoName)
+	// The unused variable is the GitHub API response
 	installation, _, err := ghClient.Apps.FindRepositoryInstallation(ctx, repoOrg, repoName)
 	if err != nil {
 		return fmt.Errorf("failed to get installation id for repo: %s/%s", repoOrg, repoName)
@@ -112,6 +113,7 @@ func SyncGitHubSettingsForRepo(
 	ghRepoTransport := ghinstallation.NewFromAppsTransport(appsTransport, *installation.ID)
 	ghRepoClient := github.NewClient(&http.Client{Transport: ghRepoTransport})
 
+	// The unused variable is the GitHub API response
 	repo, _, err := ghRepoClient.Repositories.Get(ctx, repoOrg, repoName)
 	if err != nil {
 		return fmt.Errorf("failed to fetch repo %s/%s: %s", repoOrg, repoName, err)
@@ -230,6 +232,7 @@ func SyncGitHubSettingsForRepo(
 	}
 
 	if hasDiff {
+		// The unused variables are the updated repo and the GitHub API response
 		_, _, err = ghRepoClient.Repositories.Edit(ctx, repoOrg, repoName, repo)
 		if err != nil {
 			return fmt.Errorf("failed to edit repo settings %s/%s: %s", repoOrg, repoName, err)
@@ -243,6 +246,7 @@ func SyncGitHubSettingsForRepo(
 	}
 
 	// Update rulesets if needed
+	// The unused variable is the GitHub API response
 	rulesets, _, err := ghRepoClient.Repositories.GetAllRulesets(ctx, repoOrg, repoName, nil)
 	if err != nil {
 		return fmt.Errorf("failed to get rulesets for %s/%s: %s", repoOrg, repoName, err)
@@ -251,6 +255,7 @@ func SyncGitHubSettingsForRepo(
 	for _, ruleset := range rulesets {
 		if ruleset.Name == defaultRulesetName {
 			// The ruleset list api does not return full details. Call the get api here
+			// The unused variable is the GitHub API response
 			defaultRuleset, _, err = ghRepoClient.Repositories.GetRuleset(ctx, repoOrg, repoName, *ruleset.ID, false)
 			if err != nil {
 				return fmt.Errorf("failed to get ruleset for %s/%s: %s", repoOrg, repoName, err)
@@ -265,6 +270,7 @@ func SyncGitHubSettingsForRepo(
 			"repoOrg", repoOrg,
 			"repoName", repoName,
 		)
+		// The unused variables are the created ruleset and the GitHub API response
 		_, _, err := ghRepoClient.Repositories.CreateRuleset(ctx, repoOrg, repoName, jettisonRuleset)
 		if err != nil {
 			return fmt.Errorf("failed to create repo rulesets %s/%s: %s", repoOrg, repoName, err)
@@ -535,6 +541,7 @@ func SyncGitHubSettingsForRepo(
 		}
 
 		if hasDiff {
+			// The unused variables are the updated ruleset and the GitHub API response
 			_, _, err := ghRepoClient.Repositories.UpdateRuleset(ctx, repoOrg, repoName, *defaultRuleset.ID, *defaultRuleset)
 			if err != nil {
 				return fmt.Errorf("failed to edit repo rulesets %s/%s: %s", repoOrg, repoName, err)

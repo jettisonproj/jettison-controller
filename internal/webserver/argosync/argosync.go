@@ -104,6 +104,7 @@ func (s *SyncClient) Sync(
 	}
 
 	// Call the Sync method on the application client
+	// The unused variable is the synced application
 	_, err = appClient.Sync(ctx, syncRequest)
 	if err != nil {
 		return fmt.Errorf("failed to sync application %s: %s", name, err)

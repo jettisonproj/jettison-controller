@@ -66,11 +66,13 @@ func TestIntegrationGitHubPush(t *testing.T) {
 
 	// delete flow if it exists
 	flowName := "e2e-test-github-push"
+	// The unused variable is the flow, since only its existence is checked
 	_, err = client.Flow().Get(flowName)
 	if err == nil {
 		err = client.Flow().Delete(flowName)
 		require.Nil(t, err, "failed to delete flow")
 
+		// The unused variable is the flow, since only its existence is checked
 		_, err = client.Flow().Get(flowName)
 	}
 

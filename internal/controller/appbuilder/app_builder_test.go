@@ -21,10 +21,12 @@ func TestBuildArgoApps(t *testing.T) {
 	pushFlowPath := fmt.Sprintf("%s/%s", testdataDir, "github-push-minimal.yaml")
 	prFlow, err := testutil.ParseYaml[v1alpha1.Flow](prFlowPath)
 	require.Nilf(t, err, "failed to parse pr flow: %s", prFlowPath)
+	// The unused variable is the flow triggers
 	_, prFlowSteps, err := prFlow.PreProcessFlow()
 	require.Nilf(t, err, "failed to preprocess pr flow: %s", prFlowPath)
 	pushFlow, err := testutil.ParseYaml[v1alpha1.Flow](pushFlowPath)
 	require.Nilf(t, err, "failed to parse push flow: %s", pushFlowPath)
+	// The unused variable is the flow triggers
 	_, pushFlowSteps, err := pushFlow.PreProcessFlow()
 	require.Nilf(t, err, "failed to preprocess push flow: %s", prFlowPath)
 
