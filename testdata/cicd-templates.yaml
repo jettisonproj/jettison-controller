@@ -21,9 +21,9 @@ spec:
       - name: event-type
       - name: revision
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/github-check:d6acd8169148b071b2c0b116c831470414889176"
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:651a13867e6f9da81866af2ebcf74ef907d06fce"
       args:
-      - "start"
+      - "github-start"
       - "--app-id"
       - "{{inputs.parameters.github-app-id}}"
       - "--key-path"
@@ -86,7 +86,7 @@ spec:
       - name: main
         dependencies:
         - docker-build-diff-check-pr
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build:fb7698e3bf1955844de2853f1d808bada9b0c797"
+        image: "ghcr.io/jettisonproj/deploy-steps/docker-build:890cc6d6b1c0d52dd3c362d97dc9c038c14c2b0a"
         args:
         - pr
         - --clone-path
@@ -164,7 +164,7 @@ spec:
         - "/workspace/jettison-deploy-step-status.txt"
         - "/repo"
       - name: main
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build:fb7698e3bf1955844de2853f1d808bada9b0c797"
+        image: "ghcr.io/jettisonproj/deploy-steps/docker-build:890cc6d6b1c0d52dd3c362d97dc9c038c14c2b0a"
         dependencies:
         - docker-build-diff-check-commit
         args:
@@ -314,7 +314,7 @@ spec:
       - name: image-registry
         value: "ghcr.io/"
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/create-pr:636f1db062a7f8fd5b1a8d177a310e1412d525a8"
+      image: "ghcr.io/jettisonproj/deploy-steps/create-pr:c58b7ef929c85c13664dc7e68734d7435668e215"
       args:
       - "./deploy-step-create-pr.sh"
       - "{{inputs.parameters.target-repo}}"
@@ -358,9 +358,9 @@ spec:
       - name: check-run-id
       - name: workflow-status
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/github-check:d6acd8169148b071b2c0b116c831470414889176"
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:651a13867e6f9da81866af2ebcf74ef907d06fce"
       args:
-      - "complete"
+      - "github-complete"
       - "--app-id"
       - "{{inputs.parameters.github-app-id}}"
       - "--key-path"
