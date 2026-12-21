@@ -256,7 +256,7 @@ spec:
       - name: argocd-app-namespace
       - name: argocd-app-name
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/argocd:bf46f0cafcad7acc0dec29aead742093574b5ddf"
+      image: "ghcr.io/jettisonproj/deploy-steps/argocd:f3455c8c60ec66c837d0622c96406a5adc712113"
       args:
       - "./deploy-step-argocd.sh"
       - "github"
