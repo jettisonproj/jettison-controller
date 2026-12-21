@@ -21,7 +21,7 @@ spec:
       - name: event-type
       - name: revision
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/github-check:651a13867e6f9da81866af2ebcf74ef907d06fce"
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
       args:
       - "github-start"
       - "--app-id"
@@ -70,7 +70,7 @@ spec:
     containerSet:
       containers:
       - name: docker-build-diff-check-pr
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:ba8c89a72600d23e81065c8d215ff35524d9aae8"
+        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
         args:
         - "./docker-build-diff-check-pr.sh"
         - "{{inputs.parameters.repo}}"
@@ -86,7 +86,7 @@ spec:
       - name: main
         dependencies:
         - docker-build-diff-check-pr
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build:890cc6d6b1c0d52dd3c362d97dc9c038c14c2b0a"
+        image: "ghcr.io/jettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
         args:
         - pr
         - --clone-path
@@ -152,7 +152,7 @@ spec:
     containerSet:
       containers:
       - name: docker-build-diff-check-commit
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:ba8c89a72600d23e81065c8d215ff35524d9aae8"
+        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
         args:
         - "./docker-build-diff-check-commit.sh"
         - "{{inputs.parameters.repo}}"
@@ -164,7 +164,7 @@ spec:
         - "/workspace/jettison-deploy-step-status.txt"
         - "/repo"
       - name: main
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build:890cc6d6b1c0d52dd3c362d97dc9c038c14c2b0a"
+        image: "ghcr.io/jettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
         dependencies:
         - docker-build-diff-check-commit
         args:
@@ -256,7 +256,7 @@ spec:
       - name: argocd-app-namespace
       - name: argocd-app-name
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/argocd:bf46f0cafcad7acc0dec29aead742093574b5ddf"
+      image: "ghcr.io/jettisonproj/deploy-steps/argocd:3616bd574601ba6f02982fe07021dce1be8ed3e1"
       args:
       - "./deploy-step-argocd.sh"
       - "github"
@@ -387,7 +387,7 @@ spec:
       - name: check-run-id
       - name: workflow-status
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/github-check:651a13867e6f9da81866af2ebcf74ef907d06fce"
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
       args:
       - "github-complete"
       - "--app-id"
