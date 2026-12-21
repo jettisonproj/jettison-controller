@@ -26,7 +26,7 @@ const (
 	// Deploy Step Image for Docker Build
 	deployStepsDockerBuildImage = "ghcr.io/jettisonproj/deploy-steps/docker-build:890cc6d6b1c0d52dd3c362d97dc9c038c14c2b0a"
 	// Deploy Step Image for GitHub PR Creation
-	deployStepsGitHubCreatePr = "ghcr.io/jettisonproj/deploy-steps/create-pr:c58b7ef929c85c13664dc7e68734d7435668e215"
+	deployStepsGitHubCreatePr = "ghcr.io/jettisonproj/deploy-steps/create-pr:17e8731eb6ac2993c68dc2c60f62daa1da71dad1"
 )
 
 var (
@@ -616,20 +616,21 @@ var (
 		Container: &corev1.Container{
 			Image: deployStepsGitHubCreatePr,
 			Args: []string{
-				"./deploy-step-create-pr.sh",                   // 0
-				"{{inputs.parameters.target-repo}}",            // 1
-				"{{inputs.parameters.target-repo-short-name}}", // 2
-				"{{inputs.parameters.target-branch}}",          // 3
-				"{{inputs.parameters.github-app-id}}",          // 4
-				"{{inputs.parameters.github-app-user-id}}",     // 5
-				"{{inputs.parameters.github-app-user-name}}",   // 6
-				"/github-key/private-key.pem",                  // 7
-				"{{inputs.parameters.file-paths}}",             // 8
-				"{{inputs.parameters.image-registry}}",         // 9
-				"{{inputs.parameters.image-repo}}",             // 10
-				"{{inputs.parameters.build-revision}}",         // 11
-				"{{inputs.parameters.dockerfile-dir}}",         // 12
-				"/tmp/jettison-created-pr-number.txt",          // 13
+				"./deploy-step-create-pr.sh",
+				"github",
+				"--repo-url", "{{inputs.parameters.target-repo}}",
+				"--repo-short-name", "{{inputs.parameters.target-repo-short-name}}",
+				"--repo-branch", "{{inputs.parameters.target-branch}}",
+				"--app-id", "{{inputs.parameters.github-app-id}}",
+				"--app-user-id", "{{inputs.parameters.github-app-user-id}}",
+				"--app-user-name", "{{inputs.parameters.github-app-user-name}}",
+				"--key-path", "/github-key/private-key.pem",
+				"--file-paths", "{{inputs.parameters.file-paths}}",
+				"--image-registry", "{{inputs.parameters.image-registry}}",
+				"--image-repo-prefix", "{{inputs.parameters.image-repo}}",
+				"--image-tag", "{{inputs.parameters.build-revision}}",
+				"--image-repo-suffix", "{{inputs.parameters.dockerfile-dir}}",
+				"--created-pr-number-file", "/tmp/jettison-created-pr-number.txt",
 			},
 			VolumeMounts: []corev1.VolumeMount{
 				{
