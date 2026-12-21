@@ -2,6 +2,7 @@
 FROM golang:1.27.1 AS build
 ARG TARGETOS
 ARG TARGETARCH
+ARG GOPROXY
 
 WORKDIR /workspace
 
@@ -26,6 +27,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 
 # Unit Test
 FROM build AS test-results
+ARG GOPROXY
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
   gofmt -d -e -s api cmd internal test/e2e && \
   go vet ./... && \
@@ -39,6 +41,10 @@ WORKDIR /test/e2e
 COPY --from=build /workspace/e2e.test /test/e2e/e2e.test
 COPY testdata/ /testdata/
 USER 65532:65532
+# Create /tmp, which the tests use for t.TempDir. This must be after USER, so
+# that the directory is writable by the user
+WORKDIR /tmp
+WORKDIR /test/e2e
 
 ENTRYPOINT ["/test/e2e/e2e.test"]
 
