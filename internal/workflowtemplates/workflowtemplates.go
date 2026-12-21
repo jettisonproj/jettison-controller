@@ -18,7 +18,7 @@ const (
 	// GitHub App User Name of jettisonproj app
 	githubAppUserName = "jettisonproj[bot]"
 	// Deploy Step Image for GitHub Checks
-	deployStepsGitHubCheckImage = "ghcr.io/jettisonproj/deploy-steps/github-check:d6acd8169148b071b2c0b116c831470414889176"
+	deployStepsGitHubCheckImage = "ghcr.io/jettisonproj/deploy-steps/github-check:651a13867e6f9da81866af2ebcf74ef907d06fce"
 	// Deploy Step Image for ArgoCD Config Update
 	deployStepsArgoCDImage = "ghcr.io/jettisonproj/deploy-steps/argocd:b1bd723eae2a563d92f6593bf571d8b7f6ace363"
 	// Deploy Step Image for Docker Build Diff Check

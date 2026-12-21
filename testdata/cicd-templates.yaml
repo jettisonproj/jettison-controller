@@ -21,7 +21,7 @@ spec:
       - name: event-type
       - name: revision
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/github-check:d6acd8169148b071b2c0b116c831470414889176"
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:651a13867e6f9da81866af2ebcf74ef907d06fce"
       args:
       - "start"
       - "--app-id"
@@ -358,7 +358,7 @@ spec:
       - name: check-run-id
       - name: workflow-status
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/github-check:d6acd8169148b071b2c0b116c831470414889176"
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:651a13867e6f9da81866af2ebcf74ef907d06fce"
       args:
       - "complete"
       - "--app-id"
