@@ -20,13 +20,13 @@ const (
 	// Deploy Step Image for GitHub Checks
 	deployStepsGitHubCheckImage = "ghcr.io/jettisonproj/deploy-steps/github-check:651a13867e6f9da81866af2ebcf74ef907d06fce"
 	// Deploy Step Image for ArgoCD Config Update
-	deployStepsArgoCDImage = "ghcr.io/jettisonproj/deploy-steps/argocd:b1bd723eae2a563d92f6593bf571d8b7f6ace363"
+	deployStepsArgoCDImage = "ghcr.io/jettisonproj/deploy-steps/argocd:bf46f0cafcad7acc0dec29aead742093574b5ddf"
 	// Deploy Step Image for Docker Build Diff Check
 	deployStepsDockerBuildDiffCheckImage = "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:ba8c89a72600d23e81065c8d215ff35524d9aae8"
 	// Deploy Step Image for Docker Build
 	deployStepsDockerBuildImage = "ghcr.io/jettisonproj/deploy-steps/docker-build:890cc6d6b1c0d52dd3c362d97dc9c038c14c2b0a"
 	// Deploy Step Image for GitHub PR Creation
-	deployStepsGitHubCreatePr = "ghcr.io/jettisonproj/deploy-steps/create-pr:17e8731eb6ac2993c68dc2c60f62daa1da71dad1"
+	deployStepsGitHubCreatePr = "ghcr.io/jettisonproj/deploy-steps/create-pr:fa1a6e60243f9090a31fd0d6f5ee1dcdea52a1d7"
 )
 
 var (
@@ -502,19 +502,34 @@ var (
 			Image: deployStepsArgoCDImage,
 			Args: []string{
 				"./deploy-step-argocd.sh",
+				"github",
+				"--repo-url",
 				"{{inputs.parameters.deploy-repo}}",
+				"--repo-branch",
 				"{{inputs.parameters.deploy-revision}}",
+				"--app-id",
 				"{{inputs.parameters.github-app-id}}",
+				"--app-user-id",
 				"{{inputs.parameters.github-app-user-id}}",
+				"--app-user-name",
 				"{{inputs.parameters.github-app-user-name}}",
+				"--key-path",
 				"/github-key/private-key.pem",
+				"--resource-path",
 				"{{inputs.parameters.resource-path}}",
+				"--image-registry",
 				"{{inputs.parameters.image-registry}}",
+				"--image-repo-prefix",
 				"{{inputs.parameters.image-repo}}",
+				"--image-tag",
 				"{{inputs.parameters.build-revision}}",
+				"--image-repo-suffix",
 				"{{inputs.parameters.dockerfile-dir}}",
+				"--argocd-app-namespace",
 				"{{inputs.parameters.argocd-app-namespace}}",
+				"--argocd-app-name",
 				"{{inputs.parameters.argocd-app-name}}",
+				"--status-file",
 				"/tmp/jettison-deploy-step-status.txt",
 			},
 			VolumeMounts: []corev1.VolumeMount{
