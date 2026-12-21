@@ -314,7 +314,7 @@ spec:
       - name: image-registry
         value: "ghcr.io/"
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/create-pr:17e8731eb6ac2993c68dc2c60f62daa1da71dad1"
+      image: "ghcr.io/jettisonproj/deploy-steps/create-pr:fa1a6e60243f9090a31fd0d6f5ee1dcdea52a1d7"
       args:
       - "./deploy-step-create-pr.sh"
       - "github"
