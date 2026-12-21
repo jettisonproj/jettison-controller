@@ -26,7 +26,7 @@ const (
 	// Deploy Step Image for Docker Build
 	deployStepsDockerBuildImage = "ghcr.io/jettisonproj/deploy-steps/docker-build:890cc6d6b1c0d52dd3c362d97dc9c038c14c2b0a"
 	// Deploy Step Image for GitHub PR Creation
-	deployStepsGitHubCreatePr = "ghcr.io/jettisonproj/deploy-steps/create-pr:c58b7ef929c85c13664dc7e68734d7435668e215"
+	deployStepsGitHubCreatePr = "ghcr.io/jettisonproj/deploy-steps/create-pr:17e8731eb6ac2993c68dc2c60f62daa1da71dad1"
 )
 
 var (
