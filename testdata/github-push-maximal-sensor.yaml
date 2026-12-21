@@ -244,7 +244,7 @@ spec:
                         # To change UID/GID, you need to rebuild the image
                         runAsUser: 1000
                         runAsGroup: 1000
-                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build:fb7698e3bf1955844de2853f1d808bada9b0c797"
+                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build:890cc6d6b1c0d52dd3c362d97dc9c038c14c2b0a"
                       name: main
                       dependencies:
                       - "docker-build-diff-check-commit"
