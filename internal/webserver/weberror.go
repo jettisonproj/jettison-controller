@@ -90,7 +90,9 @@ func (s *FlowWatcher) sendWebErrorAndClose(
 		reason,
 		fmt.Sprintf("%s: %s", msg, err),
 	))
-	s.unregister <- conn
+	go func() {
+		s.unregister <- conn
+	}()
 }
 
 func (s *FlowWatcher) sendWebError(
