@@ -115,7 +115,7 @@ func (s *FlowWatcher) streamLogLines(
 		case <-timer.C:
 			if len(logLines) > 0 {
 				s.sendLogLines(conn, containerLogMessageData, logLines)
-				logLines = logLines[:0]
+				logLines = []string{}
 			}
 		case logLine, isScanChanOpen := <-scanChan:
 			if isScanChanOpen {
@@ -143,7 +143,7 @@ func (s *FlowWatcher) streamLogLines(
 
 			if len(logLines) > 0 {
 				s.sendLogLines(conn, containerLogMessageData, logLines)
-				logLines = logLines[:0]
+				logLines = []string{}
 			}
 
 			// Send empty log lines to signify the end of the log stream

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+	"time"
 
 	cdv1 "github.com/argoproj/argo-cd/v3/pkg/apis/application/v1alpha1"
 	rolloutsv1 "github.com/argoproj/argo-rollouts/pkg/apis/rollouts/v1alpha1"
@@ -28,6 +29,10 @@ import (
 var (
 	setupLog = ctrl.Log.WithName("setupwebserver")
 )
+
+// Time allowed to write a message to a websocket. Without this, a stalled client
+// blocks the watcher, which also blocks updates to all other clients
+const writeTimeout = 30 * time.Second
 
 // FlowWatcher watches Flow and related objects
 type FlowWatcher struct {
@@ -84,6 +89,9 @@ type WebConnResourceSubscription struct {
 	resourceSubscription ResourceSubscription
 }
 
+// The run loop receives from all the watcher channels. To avoid deadlocks, code called
+// from the loop must not send to those channels. To close a connection, cancel its
+// context instead, which is safe to do from any goroutine
 func (s *FlowWatcher) run() {
 	for {
 
@@ -139,6 +147,11 @@ func (s *FlowWatcher) registerConn(conn *WebConn) {
 		wg.Wait()
 	}
 
+	if conn.ctx.Err() != nil {
+		conn.log.Info("skip registering connection since it already closed")
+		return
+	}
+
 	// Register the connection to send updates
 	s.conns[conn] = true
 
@@ -147,7 +160,7 @@ func (s *FlowWatcher) registerConn(conn *WebConn) {
 
 func (s *FlowWatcher) sendConn(conn *WebConn, message any) {
 	if conn.ctx.Err() != nil {
-		conn.log.Info("skip message send due to already closed write channel")
+		conn.log.Info("skip message send due to already closed connection")
 		return
 	}
 
@@ -155,7 +168,7 @@ func (s *FlowWatcher) sendConn(conn *WebConn, message any) {
 	case conn.writeChan <- message:
 		conn.log.Info("sent message to conn write channel")
 	case <-conn.ctx.Done():
-		conn.log.Info("skip message send due to closed write channel")
+		conn.log.Info("skip message send due to closed connection")
 	}
 }
 
@@ -241,28 +254,36 @@ func (s *FlowWatcher) sendInitialWorkflows(conn *WebConn, wg *sync.WaitGroup) {
 	s.sendConn(conn, workflows)
 }
 
+// Write messages until the connection context is cancelled, then close the connection.
+// Closing the connection causes readConn to exit and unregister the connection
 func (s *FlowWatcher) writeConn(conn *WebConn) {
-	for message := range conn.writeChan {
-		conn.log.Info("debug: outer write start")
-		err := conn.conn.WriteJSON(message)
-		if err != nil {
-			conn.log.Error(err, "failed to notify conn. Closing...")
-			conn.log.Info("debug: inner unregister start")
-			s.unregister <- conn
-			conn.log.Info("debug: inner unregister end")
+	defer func() {
+		if err := conn.conn.Close(); err != nil {
+			conn.log.Error(err, "error closing connection")
+			return
 		}
+		conn.log.Info("end write loop for connection")
+	}()
 
-		conn.log.Info("debug: outer write end")
+	for {
+		select {
+		case <-conn.ctx.Done():
+			return
+		case message := <-conn.writeChan:
+			err := conn.conn.SetWriteDeadline(time.Now().Add(writeTimeout))
+			if err == nil {
+				err = conn.conn.WriteJSON(message)
+			}
+			if err != nil {
+				conn.log.Error(err, "failed to notify conn. Closing...")
+
+				// Unblock senders. Do not send to the unregister channel here, since
+				// the run loop may be waiting to send to this connection
+				conn.cancelCauseFunc(fmt.Errorf("failed to write to connection: %w", err))
+				return
+			}
+		}
 	}
-
-	// After the channel closes, close the connection
-	err := conn.conn.Close()
-	if err != nil {
-		conn.log.Error(err, "error closing connection")
-		return
-	}
-
-	conn.log.Info("end write loop for connection: channel closed")
 }
 
 func (s *FlowWatcher) readConn(conn *WebConn) {
@@ -344,6 +365,10 @@ func (s *FlowWatcher) registerResourceSubscription(webConnResourceSubscription W
 	resourceSubscription := webConnResourceSubscription.resourceSubscription
 	conn := webConnResourceSubscription.conn
 	ctx := conn.ctx
+	if ctx.Err() != nil {
+		conn.log.Info("skip resource subscription since the connection already closed")
+		return
+	}
 	conn.log.Info("registering resource subscription for connection")
 
 	// First, check if already subscribed
@@ -395,15 +420,13 @@ func (s *FlowWatcher) unregisterConn(conn *WebConn) {
 
 	conn.log.Info("unregistering connection")
 
-	// Step 1: Cancel this context
-	// This stops any new writes from happening since all writes go through sendConn
+	// Step 1: Cancel the context. This stops new writes since all writes go through
+	// sendConn. It also causes writeConn to close the connection.
+	// The write channel is not closed, since a concurrent sendConn would panic
 	conn.cancelCauseFunc(fmt.Errorf("connection unregistered"))
 
-	// Step 2: Remove from the conns. No new writes will be attempted
+	// Step 2: Remove from the conns
 	delete(s.conns, conn)
-
-	// Step 3: Close the write channel. This also closes the connection
-	close(conn.writeChan)
 }
 
 // Send the message to the subscribers
@@ -500,9 +523,13 @@ func (s *FlowWatcher) setupWatcher() error {
 	return nil
 }
 
+// Objects received by the event handlers are shared with the cache, so they must be
+// copied before they are modified
+
 func (s *FlowWatcher) OnAdd(obj any, isInInitialList bool) {
 	switch resource := obj.(type) {
 	case *v1alpha1.Flow:
+		resource = resource.DeepCopy()
 		setupLog.Info(
 			"got add event for Flow",
 			"namespace", resource.Namespace,
@@ -514,6 +541,7 @@ func (s *FlowWatcher) OnAdd(obj any, isInInitialList bool) {
 		}
 		s.notifyAll <- v1alpha1.FlowList{Items: []v1alpha1.Flow{*resource}}
 	case *cdv1.Application:
+		resource = resource.DeepCopy()
 		setupLog.Info(
 			"got add event for Application",
 			"namespace", resource.Namespace,
@@ -525,6 +553,7 @@ func (s *FlowWatcher) OnAdd(obj any, isInInitialList bool) {
 		}
 		s.notifyAll <- cdv1.ApplicationList{Items: []cdv1.Application{*resource}}
 	case *rolloutsv1.Rollout:
+		resource = resource.DeepCopy()
 		setupLog.Info(
 			"got add event for Rollout",
 			"namespace", resource.Namespace,
@@ -536,6 +565,7 @@ func (s *FlowWatcher) OnAdd(obj any, isInInitialList bool) {
 		}
 		s.notifyAll <- rolloutsv1.RolloutList{Items: []rolloutsv1.Rollout{*resource}}
 	case *workflowsv1.Workflow:
+		resource = resource.DeepCopy()
 		setupLog.Info(
 			"got add event for Rollout",
 			"namespace", resource.Namespace,
@@ -555,6 +585,7 @@ func (s *FlowWatcher) OnAdd(obj any, isInInitialList bool) {
 func (s *FlowWatcher) OnUpdate(oldObj, newObj any) {
 	switch newResource := newObj.(type) {
 	case *v1alpha1.Flow:
+		newResource = newResource.DeepCopy()
 		setupLog.Info(
 			"got update event for Flow",
 			"namespace", newResource.Namespace,
@@ -565,6 +596,7 @@ func (s *FlowWatcher) OnUpdate(oldObj, newObj any) {
 		}
 		s.notifyAll <- v1alpha1.FlowList{Items: []v1alpha1.Flow{*newResource}}
 	case *cdv1.Application:
+		newResource = newResource.DeepCopy()
 		setupLog.Info(
 			"got update event for Application",
 			"namespace", newResource.Namespace,
@@ -575,6 +607,7 @@ func (s *FlowWatcher) OnUpdate(oldObj, newObj any) {
 		}
 		s.notifyAll <- cdv1.ApplicationList{Items: []cdv1.Application{*newResource}}
 	case *rolloutsv1.Rollout:
+		newResource = newResource.DeepCopy()
 		setupLog.Info(
 			"got update event for Rollout",
 			"namespace", newResource.Namespace,
@@ -585,6 +618,7 @@ func (s *FlowWatcher) OnUpdate(oldObj, newObj any) {
 		}
 		s.notifyAll <- rolloutsv1.RolloutList{Items: []rolloutsv1.Rollout{*newResource}}
 	case *workflowsv1.Workflow:
+		newResource = newResource.DeepCopy()
 		setupLog.Info(
 			"got update event for Workflow",
 			"namespace", newResource.Namespace,
@@ -603,6 +637,7 @@ func (s *FlowWatcher) OnUpdate(oldObj, newObj any) {
 func (s *FlowWatcher) OnDelete(obj any) {
 	switch resource := obj.(type) {
 	case *v1alpha1.Flow:
+		resource = resource.DeepCopy()
 		setupLog.Info(
 			"got delete event for Flow",
 			"namespace", resource.Namespace,
@@ -623,6 +658,7 @@ func (s *FlowWatcher) OnDelete(obj any) {
 		}
 		s.notifyAll <- v1alpha1.FlowList{Items: []v1alpha1.Flow{*resource}}
 	case *cdv1.Application:
+		resource = resource.DeepCopy()
 		setupLog.Info(
 			"got delete event for Application",
 			"namespace", resource.Namespace,
@@ -643,6 +679,7 @@ func (s *FlowWatcher) OnDelete(obj any) {
 		}
 		s.notifyAll <- cdv1.ApplicationList{Items: []cdv1.Application{*resource}}
 	case *rolloutsv1.Rollout:
+		resource = resource.DeepCopy()
 		setupLog.Info(
 			"got delete event for Rollout",
 			"namespace", resource.Namespace,
@@ -663,6 +700,7 @@ func (s *FlowWatcher) OnDelete(obj any) {
 		}
 		s.notifyAll <- rolloutsv1.RolloutList{Items: []rolloutsv1.Rollout{*resource}}
 	case *workflowsv1.Workflow:
+		resource = resource.DeepCopy()
 		setupLog.Info(
 			"got delete event for Workflow",
 			"namespace", resource.Namespace,
@@ -690,6 +728,7 @@ func (s *FlowWatcher) OnDelete(obj any) {
 func (s *FlowWatcher) onSubscriptionResourceAdd(obj any, isInInitialList bool) {
 	switch resource := obj.(type) {
 	case *corev1.Pod:
+		resource = resource.DeepCopy()
 		setupLog.Info(
 			"got subscription resource add event for Pod",
 			"namespace", resource.Namespace,
@@ -715,6 +754,7 @@ func (s *FlowWatcher) onSubscriptionResourceAdd(obj any, isInInitialList bool) {
 func (s *FlowWatcher) onSubscriptionResourceUpdate(oldObj, newObj any) {
 	switch newResource := newObj.(type) {
 	case *corev1.Pod:
+		newResource = newResource.DeepCopy()
 		setupLog.Info(
 			"got subscription resource update event for Pod",
 			"namespace", newResource.Namespace,
@@ -739,6 +779,7 @@ func (s *FlowWatcher) onSubscriptionResourceUpdate(oldObj, newObj any) {
 func (s *FlowWatcher) onSubscriptionResourceDelete(obj any) {
 	switch resource := obj.(type) {
 	case *corev1.Pod:
+		resource = resource.DeepCopy()
 		setupLog.Info(
 			"got subscription resource delete event for Pod",
 			"namespace", resource.Namespace,

@@ -90,7 +90,10 @@ func (s *FlowWatcher) sendWebErrorAndClose(
 		reason,
 		fmt.Sprintf("%s: %s", msg, err),
 	))
-	s.unregister <- conn
+
+	// Closes the connection. This may be called from the run loop, so do not
+	// send to the unregister channel
+	conn.cancelCauseFunc(fmt.Errorf("%s: %w", msg, err))
 }
 
 func (s *FlowWatcher) sendWebError(
