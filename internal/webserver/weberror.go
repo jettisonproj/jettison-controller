@@ -31,6 +31,10 @@ type WebErrorSpec struct {
 
 	// The error message
 	Message string `json:"message"`
+
+	// Whether to unregister the connection after the next write
+	// Useful for ensuring a message is sent before unregistering
+	UnregisterAfterWrite bool
 }
 
 // WebError is the Schema for the errors returned by the webserver
@@ -58,6 +62,7 @@ func newWebError(
 	name string,
 	reason string,
 	message string,
+	unregisterAfterWrite bool,
 ) WebErrorList {
 	return WebErrorList{
 		Items: []WebError{
@@ -67,8 +72,9 @@ func newWebError(
 				Namespace:  namespace,
 				Name:       name,
 				Spec: WebErrorSpec{
-					Reason:  reason,
-					Message: message,
+					Reason:               reason,
+					Message:              message,
+					UnregisterAfterWrite: unregisterAfterWrite,
 				},
 			},
 		},
@@ -89,8 +95,8 @@ func (s *FlowWatcher) sendWebErrorAndClose(
 		name,
 		reason,
 		fmt.Sprintf("%s: %s", msg, err),
+		true, // Unregister after write
 	))
-	s.unregister <- conn
 }
 
 func (s *FlowWatcher) sendWebError(
@@ -105,5 +111,6 @@ func (s *FlowWatcher) sendWebError(
 		name,
 		reason,
 		msg,
+		false, // Do not unregister after write
 	))
 }
