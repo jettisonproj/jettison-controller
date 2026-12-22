@@ -193,8 +193,9 @@ spec:
                   name: main
                 - containerSet:
                     containers:
-                    - args:
+                    - command:
                       - "./docker-build-diff-check-commit.sh"
+                      args:
                       - "{{inputs.parameters.repo}}"
                       - "/workspace"
                       - "{{inputs.parameters.revision}}"
@@ -208,7 +209,9 @@ spec:
                       volumeMounts:
                       - mountPath: /volume-mount-path-1
                         name: volume-mount-1
-                    - args:
+                    - command:
+                      - /home/user/docker-build
+                      args:
                       - commit
                       - --clone-path
                       - /workspace

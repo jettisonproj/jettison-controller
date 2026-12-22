@@ -22,6 +22,8 @@ spec:
       - name: revision
     container:
       image: "ghcr.io/jettisonproj/deploy-steps/github-check:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+      command:
+      - "/github-check"
       args:
       - "github-start"
       - "--app-id"
@@ -71,8 +73,9 @@ spec:
       containers:
       - name: docker-build-diff-check-pr
         image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
-        args:
+        command:
         - "./docker-build-diff-check-pr.sh"
+        args:
         - "{{inputs.parameters.repo}}"
         - "/workspace"
         - "{{inputs.parameters.revision}}"
@@ -87,6 +90,8 @@ spec:
         dependencies:
         - docker-build-diff-check-pr
         image: "ghcr.io/jettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+        command:
+        - /home/user/docker-build
         args:
         - pr
         - --clone-path
@@ -153,8 +158,9 @@ spec:
       containers:
       - name: docker-build-diff-check-commit
         image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
-        args:
+        command:
         - "./docker-build-diff-check-commit.sh"
+        args:
         - "{{inputs.parameters.repo}}"
         - "/workspace"
         - "{{inputs.parameters.revision}}"
@@ -167,6 +173,8 @@ spec:
         image: "ghcr.io/jettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
         dependencies:
         - docker-build-diff-check-commit
+        command:
+        - /home/user/docker-build
         args:
         - commit
         - --clone-path
@@ -257,8 +265,9 @@ spec:
       - name: argocd-app-name
     container:
       image: "ghcr.io/jettisonproj/deploy-steps/argocd:3616bd574601ba6f02982fe07021dce1be8ed3e1"
-      args:
+      command:
       - "./deploy-step-argocd.sh"
+      args:
       - "github"
       - "--repo-url"
       - "{{inputs.parameters.deploy-repo}}"
@@ -330,8 +339,9 @@ spec:
         value: "ghcr.io/"
     container:
       image: "ghcr.io/jettisonproj/deploy-steps/create-pr:fa1a6e60243f9090a31fd0d6f5ee1dcdea52a1d7"
-      args:
+      command:
       - "./deploy-step-create-pr.sh"
+      args:
       - "github"
       - "--repo-url"
       - "{{inputs.parameters.target-repo}}"
@@ -388,6 +398,8 @@ spec:
       - name: workflow-status
     container:
       image: "ghcr.io/jettisonproj/deploy-steps/github-check:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+      command:
+      - "/github-check"
       args:
       - "github-complete"
       - "--app-id"
