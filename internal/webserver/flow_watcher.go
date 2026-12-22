@@ -137,6 +137,17 @@ func (s *FlowWatcher) registerConn(conn *WebConn) {
 		go s.sendInitialWorkflows(conn, &wg)
 
 		wg.Wait()
+
+		if conn.ctx.Err() != nil {
+			conn.log.Info("connection closed during registration", "cause", context.Cause(conn.ctx))
+			conn.cancelCauseFunc(fmt.Errorf("connection cancelled during registration"))
+			close(conn.writeChan)
+			err := conn.conn.Close()
+			if err != nil {
+				conn.log.Error(err, "error closing connection during registration")
+			}
+			return
+		}
 	}
 
 	// Register the connection to send updates
@@ -242,27 +253,31 @@ func (s *FlowWatcher) sendInitialWorkflows(conn *WebConn, wg *sync.WaitGroup) {
 }
 
 func (s *FlowWatcher) writeConn(conn *WebConn) {
+	writeFailed := false
 	for message := range conn.writeChan {
-		conn.log.Info("debug: outer write start")
-		err := conn.conn.WriteJSON(message)
-		if err != nil {
-			conn.log.Error(err, "failed to notify conn. Closing...")
-			conn.log.Info("debug: inner unregister start")
-			s.unregister <- conn
-			conn.log.Info("debug: inner unregister end")
+		if writeFailed {
+			conn.log.Info("skip consumed message due to write failure")
+			continue
 		}
 
-		conn.log.Info("debug: outer write end")
+		err := conn.conn.WriteJSON(message)
+		if err != nil {
+			writeFailed = true
+			conn.log.Error(err, "failed to write to conn. Closing...")
+
+			conn.cancelCauseFunc(fmt.Errorf("closing connection due to write error"))
+			err := conn.conn.Close()
+			if err != nil {
+				conn.log.Error(err, "error closing connection after write failure")
+			}
+
+			go func() {
+				s.unregister <- conn
+			}()
+		}
 	}
 
-	// After the channel closes, close the connection
-	err := conn.conn.Close()
-	if err != nil {
-		conn.log.Error(err, "error closing connection")
-		return
-	}
-
-	conn.log.Info("end write loop for connection: channel closed")
+	conn.log.Info("end write loop for connection")
 }
 
 func (s *FlowWatcher) readConn(conn *WebConn) {
@@ -404,6 +419,12 @@ func (s *FlowWatcher) unregisterConn(conn *WebConn) {
 
 	// Step 3: Close the write channel. This also closes the connection
 	close(conn.writeChan)
+
+	// Step 4: Close the connection
+	err := conn.conn.Close()
+	if err != nil {
+		conn.log.Error(err, "error closing connection")
+	}
 }
 
 // Send the message to the subscribers
