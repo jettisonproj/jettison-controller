@@ -84,13 +84,13 @@ func (s *FlowWatcher) sendWebErrorAndClose(
 	msg string,
 ) {
 	conn.log.Error(err, msg)
+	conn.unregisterAfterWrite = true
 	s.sendConn(conn, newWebError(
 		namespace,
 		name,
 		reason,
 		fmt.Sprintf("%s: %s", msg, err),
 	))
-	s.unregister <- conn
 }
 
 func (s *FlowWatcher) sendWebError(

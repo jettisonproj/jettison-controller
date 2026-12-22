@@ -27,4 +27,8 @@ type WebConn struct {
 	// Whether this is an auxiliary websocket connection. For example,
 	// a secondary websocket to stream container logs in a new tab
 	isAuxWs bool
+
+	// Whether to unregister the connection after the next write
+	// Useful for ensuring a message is sent before unregistering
+	unregisterAfterWrite bool
 }
