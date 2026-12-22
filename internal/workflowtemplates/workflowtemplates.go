@@ -73,6 +73,9 @@ var (
 		},
 		Container: &corev1.Container{
 			Image: deployStepsGitHubCheckImage,
+			Command: []string{
+				"/github-check",
+			},
 			Args: []string{
 				"github-start",
 				"--app-id",
@@ -168,8 +171,10 @@ var (
 				{
 					Name:  "docker-build-diff-check-pr",
 					Image: deployStepsDockerBuildDiffCheckImage,
-					Args: []string{
+					Command: []string{
 						"./docker-build-diff-check-pr.sh",
+					},
+					Args: []string{
 						"{{inputs.parameters.repo}}",
 						"/workspace",
 						"{{inputs.parameters.revision}}",
@@ -185,6 +190,9 @@ var (
 				{
 					Name:  "main",
 					Image: deployStepsDockerBuildImage,
+					Command: []string{
+						"/home/user/docker-build",
+					},
 					Args: []string{
 						"pr",
 						"--clone-path",
@@ -318,8 +326,10 @@ var (
 				{
 					Name:  "docker-build-diff-check-commit",
 					Image: deployStepsDockerBuildDiffCheckImage,
-					Args: []string{
+					Command: []string{
 						"./docker-build-diff-check-commit.sh",
+					},
+					Args: []string{
 						"{{inputs.parameters.repo}}",
 						"/workspace",
 						"{{inputs.parameters.revision}}",
@@ -333,6 +343,9 @@ var (
 				{
 					Name:  "main",
 					Image: deployStepsDockerBuildImage,
+					Command: []string{
+						"/home/user/docker-build",
+					},
 					Args: []string{
 						"commit",
 						"--clone-path",
@@ -500,8 +513,10 @@ var (
 		},
 		Container: &corev1.Container{
 			Image: deployStepsArgoCDImage,
-			Args: []string{
+			Command: []string{
 				"./deploy-step-argocd.sh",
+			},
+			Args: []string{
 				"github",
 				"--repo-url",
 				"{{inputs.parameters.deploy-repo}}",
@@ -630,8 +645,10 @@ var (
 		},
 		Container: &corev1.Container{
 			Image: deployStepsGitHubCreatePr,
-			Args: []string{
+			Command: []string{
 				"./deploy-step-create-pr.sh",
+			},
+			Args: []string{
 				"github",
 				"--repo-url", "{{inputs.parameters.target-repo}}",
 				"--repo-short-name", "{{inputs.parameters.target-repo-short-name}}",
@@ -715,6 +732,9 @@ var (
 		},
 		Container: &corev1.Container{
 			Image: deployStepsGitHubCheckImage,
+			Command: []string{
+				"/github-check",
+			},
 			Args: []string{
 				"github-complete",
 				"--app-id",

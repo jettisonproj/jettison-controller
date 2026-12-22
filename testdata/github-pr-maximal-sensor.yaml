@@ -106,8 +106,9 @@ spec:
                     - name: num-artifacts
                   containerSet:
                     containers:
-                    - args:
+                    - command:
                       - "./docker-build-diff-check-pr.sh"
+                      args:
                       - "{{inputs.parameters.repo}}"
                       - "/workspace"
                       - "{{inputs.parameters.revision}}"
@@ -123,7 +124,9 @@ spec:
                       volumeMounts:
                       - mountPath: /volume-mount-path-1
                         name: volume-mount-1
-                    - args:
+                    - command:
+                      - /home/user/docker-build
+                      args:
                       - pr
                       - --clone-path
                       - /workspace
