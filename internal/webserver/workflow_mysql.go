@@ -50,7 +50,11 @@ func getWorkflowsFromMysql(workflowMysqlAddr string) ([]workflowsv1.Workflow, er
 			return nil, fmt.Errorf("failed to unmarshal workflow %s: %s", workflowMysqlAddr, err)
 		}
 
+		if workflow.Labels == nil {
+			workflow.Labels = make(map[string]string)
+		}
 		workflow.Labels[workflowscommon.LabelKeyWorkflowArchivingStatus] = "Persisted"
+
 		workflows = append(workflows, workflow)
 	}
 
