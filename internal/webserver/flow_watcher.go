@@ -311,7 +311,7 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 			if websocket.IsUnexpectedCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway) {
 				if websocket.IsUnexpectedCloseError(err, websocket.CloseAbnormalClosure) {
 					conn.log.Error(err, "unexpected close error")
-					panic(err)
+					return
 				}
 
 				conn.log.Info("connection exited abnormally", "exitErr", err)
@@ -323,21 +323,44 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 		}
 
 		if messageType != websocket.TextMessage {
-			panic(fmt.Errorf("unexpected message read type %d and message %s", messageType, string(message)))
+			err := fmt.Errorf("unexpected message read type %d and message %s", messageType, string(message))
+			s.sendWebErrorAndClose(
+				conn,
+				err,
+				s.controllerPodNamespace,
+				s.controllerPodName,
+				webErrorKind,
+				"websocket error",
+			)
+			continue
 		}
 
 		var webMessage WebMessage
 		if err := json.Unmarshal(message, &webMessage); err != nil {
-			conn.log.Error(err, "failed to parse web message", "message", string(message))
-			panic(err)
+			s.sendWebErrorAndClose(
+				conn,
+				err,
+				s.controllerPodNamespace,
+				s.controllerPodName,
+				webErrorKind,
+				fmt.Sprintf("failed to parse web message: %s", string(message)),
+			)
+			continue
 		}
 
 		switch webMessage.MessageType {
 		case CONTAINER_LOG_MESSAGE_TYPE:
 			var containerLogMessageData ContainerLogMessageData
 			if err := json.Unmarshal(webMessage.MessageData, &containerLogMessageData); err != nil {
-				conn.log.Error(err, "failed to parse container log message", "message", string(message))
-				panic(err)
+				s.sendWebErrorAndClose(
+					conn,
+					err,
+					s.controllerPodNamespace,
+					s.controllerPodName,
+					webErrorKind,
+					fmt.Sprintf("failed to parse container log message: %s", string(message)),
+				)
+				continue
 			}
 
 			s.handleContainerLogMessage(conn, containerLogMessageData)
@@ -345,8 +368,15 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 		case RESOURCE_SUBSCRIPTION_MESSAGE_TYPE:
 			var resourceSubscription ResourceSubscription
 			if err := json.Unmarshal(webMessage.MessageData, &resourceSubscription); err != nil {
-				conn.log.Error(err, "failed to parse resource subscription message", "message", string(message))
-				panic(err)
+				s.sendWebErrorAndClose(
+					conn,
+					err,
+					s.controllerPodNamespace,
+					s.controllerPodName,
+					webErrorKind,
+					fmt.Sprintf("failed to parse resource subscription message: %s", string(message)),
+				)
+				continue
 			}
 
 			s.handleResourceSubscriptionMessage(conn, resourceSubscription)
@@ -354,8 +384,15 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 		case SYNC_APPLICATION_MESSAGE_TYPE:
 			var syncApplicationMessageData SyncApplicationMessageData
 			if err := json.Unmarshal(webMessage.MessageData, &syncApplicationMessageData); err != nil {
-				conn.log.Error(err, "failed to parse sync application message", "message", string(message))
-				panic(err)
+				s.sendWebErrorAndClose(
+					conn,
+					err,
+					s.controllerPodNamespace,
+					s.controllerPodName,
+					webErrorKind,
+					fmt.Sprintf("failed to parse sync application message: %s", string(message)),
+				)
+				continue
 			}
 
 			s.handleSyncApplicationMessage(conn, syncApplicationMessageData)
@@ -363,14 +400,30 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 		case RETRY_ROLLOUT_MESSAGE_TYPE:
 			var retryRolloutMessageData RetryRolloutMessageData
 			if err := json.Unmarshal(webMessage.MessageData, &retryRolloutMessageData); err != nil {
-				conn.log.Error(err, "failed to parse retry rollout message", "message", string(message))
-				panic(err)
+				s.sendWebErrorAndClose(
+					conn,
+					err,
+					s.controllerPodNamespace,
+					s.controllerPodName,
+					webErrorKind,
+					fmt.Sprintf("failed to parse retry rollout message: %s", string(message)),
+				)
+				continue
 			}
 
 			s.handleRetryRolloutMessage(conn, retryRolloutMessageData)
 			continue
 		default:
-			panic(fmt.Errorf("unexpected web message type %s", webMessage.MessageType))
+			err := fmt.Errorf("unexpected web message type %s", webMessage.MessageType)
+			s.sendWebErrorAndClose(
+				conn,
+				err,
+				s.controllerPodNamespace,
+				s.controllerPodName,
+				webErrorKind,
+				"message type error",
+			)
+			continue
 		}
 	}
 }
@@ -552,7 +605,11 @@ func (s *FlowWatcher) OnAdd(obj any, isInInitialList bool) {
 			"isInInitialList", isInInitialList,
 		)
 		if resource.APIVersion == "" || resource.Kind == "" {
-			s.backfillFlowSchema(resource)
+			err := s.backfillFlowSchema(resource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill flow schema on add")
+				return
+			}
 		}
 		s.notifyAll <- v1alpha1.FlowList{Items: []v1alpha1.Flow{*resource}}
 	case *cdv1.Application:
@@ -563,7 +620,11 @@ func (s *FlowWatcher) OnAdd(obj any, isInInitialList bool) {
 			"isInInitialList", isInInitialList,
 		)
 		if resource.APIVersion == "" || resource.Kind == "" {
-			s.backfillApplicationSchema(resource)
+			err := s.backfillApplicationSchema(resource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill application schema on add")
+				return
+			}
 		}
 		s.notifyAll <- cdv1.ApplicationList{Items: []cdv1.Application{*resource}}
 	case *rolloutsv1.Rollout:
@@ -574,7 +635,11 @@ func (s *FlowWatcher) OnAdd(obj any, isInInitialList bool) {
 			"isInInitialList", isInInitialList,
 		)
 		if resource.APIVersion == "" || resource.Kind == "" {
-			s.backfillRolloutSchema(resource)
+			err := s.backfillRolloutSchema(resource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill rollout schema on add")
+				return
+			}
 		}
 		s.notifyAll <- rolloutsv1.RolloutList{Items: []rolloutsv1.Rollout{*resource}}
 	case *workflowsv1.Workflow:
@@ -585,12 +650,17 @@ func (s *FlowWatcher) OnAdd(obj any, isInInitialList bool) {
 			"isInInitialList", isInInitialList,
 		)
 		if resource.APIVersion == "" || resource.Kind == "" {
-			s.backfillWorkflowSchema(resource)
+			err := s.backfillWorkflowSchema(resource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill workflow schema on add")
+				return
+			}
 		}
 		s.notifyAll <- workflowsv1.WorkflowList{Items: []workflowsv1.Workflow{*resource}}
 	default:
 		err := fmt.Errorf("unknown add event type: %T", obj)
 		setupLog.Error(err, "unknown type in add event")
+		return
 	}
 }
 
@@ -603,7 +673,11 @@ func (s *FlowWatcher) OnUpdate(oldObj, newObj any) {
 			"name", newResource.Name,
 		)
 		if newResource.APIVersion == "" || newResource.Kind == "" {
-			s.backfillFlowSchema(newResource)
+			err := s.backfillFlowSchema(newResource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill flow schema on update")
+				return
+			}
 		}
 		s.notifyAll <- v1alpha1.FlowList{Items: []v1alpha1.Flow{*newResource}}
 	case *cdv1.Application:
@@ -613,7 +687,11 @@ func (s *FlowWatcher) OnUpdate(oldObj, newObj any) {
 			"name", newResource.Name,
 		)
 		if newResource.APIVersion == "" || newResource.Kind == "" {
-			s.backfillApplicationSchema(newResource)
+			err := s.backfillApplicationSchema(newResource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill application schema on update")
+				return
+			}
 		}
 		s.notifyAll <- cdv1.ApplicationList{Items: []cdv1.Application{*newResource}}
 	case *rolloutsv1.Rollout:
@@ -623,7 +701,11 @@ func (s *FlowWatcher) OnUpdate(oldObj, newObj any) {
 			"name", newResource.Name,
 		)
 		if newResource.APIVersion == "" || newResource.Kind == "" {
-			s.backfillRolloutSchema(newResource)
+			err := s.backfillRolloutSchema(newResource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill rollout schema on update")
+				return
+			}
 		}
 		s.notifyAll <- rolloutsv1.RolloutList{Items: []rolloutsv1.Rollout{*newResource}}
 	case *workflowsv1.Workflow:
@@ -633,12 +715,17 @@ func (s *FlowWatcher) OnUpdate(oldObj, newObj any) {
 			"name", newResource.Name,
 		)
 		if newResource.APIVersion == "" || newResource.Kind == "" {
-			s.backfillWorkflowSchema(newResource)
+			err := s.backfillWorkflowSchema(newResource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill workflow schema on update")
+				return
+			}
 		}
 		s.notifyAll <- workflowsv1.WorkflowList{Items: []workflowsv1.Workflow{*newResource}}
 	default:
 		err := fmt.Errorf("unknown update event type: %T", newObj)
 		setupLog.Error(err, "unknown type in update event")
+		return
 	}
 }
 
@@ -661,7 +748,11 @@ func (s *FlowWatcher) OnDelete(obj any) {
 		}
 
 		if resource.APIVersion == "" || resource.Kind == "" {
-			s.backfillFlowSchema(resource)
+			err := s.backfillFlowSchema(resource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill flow schema on delete")
+				return
+			}
 		}
 		s.notifyAll <- v1alpha1.FlowList{Items: []v1alpha1.Flow{*resource}}
 	case *cdv1.Application:
@@ -681,7 +772,11 @@ func (s *FlowWatcher) OnDelete(obj any) {
 		}
 
 		if resource.APIVersion == "" || resource.Kind == "" {
-			s.backfillApplicationSchema(resource)
+			err := s.backfillApplicationSchema(resource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill application schema on delete")
+				return
+			}
 		}
 		s.notifyAll <- cdv1.ApplicationList{Items: []cdv1.Application{*resource}}
 	case *rolloutsv1.Rollout:
@@ -701,7 +796,11 @@ func (s *FlowWatcher) OnDelete(obj any) {
 		}
 
 		if resource.APIVersion == "" || resource.Kind == "" {
-			s.backfillRolloutSchema(resource)
+			err := s.backfillRolloutSchema(resource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill rollout schema on delete")
+				return
+			}
 		}
 		s.notifyAll <- rolloutsv1.RolloutList{Items: []rolloutsv1.Rollout{*resource}}
 	case *workflowsv1.Workflow:
@@ -720,12 +819,17 @@ func (s *FlowWatcher) OnDelete(obj any) {
 		}
 
 		if resource.APIVersion == "" || resource.Kind == "" {
-			s.backfillWorkflowSchema(resource)
+			err := s.backfillWorkflowSchema(resource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill workflow schema on delete")
+				return
+			}
 		}
 		s.notifyAll <- workflowsv1.WorkflowList{Items: []workflowsv1.Workflow{*resource}}
 	default:
 		err := fmt.Errorf("unknown delete event type: %T", obj)
 		setupLog.Error(err, "unknown type in delete event")
+		return
 	}
 }
 
@@ -745,12 +849,17 @@ func (s *FlowWatcher) onSubscriptionResourceAdd(obj any, isInInitialList bool) {
 			return
 		}
 		if resource.APIVersion == "" || resource.Kind == "" {
-			s.backfillPodSchema(resource)
+			err := s.backfillPodSchema(resource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill pod schema on subscription resource add")
+				return
+			}
 		}
 		s.notifySubscriptions <- resource
 	default:
 		err := fmt.Errorf("unknown subscription resource add event type: %T", obj)
 		setupLog.Error(err, "unknown type in subscription resource add event")
+		return
 	}
 }
 
@@ -769,12 +878,17 @@ func (s *FlowWatcher) onSubscriptionResourceUpdate(oldObj, newObj any) {
 			return
 		}
 		if newResource.APIVersion == "" || newResource.Kind == "" {
-			s.backfillPodSchema(newResource)
+			err := s.backfillPodSchema(newResource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill pod schema on subscription resource update")
+				return
+			}
 		}
 		s.notifySubscriptions <- newResource
 	default:
 		err := fmt.Errorf("unknown subscription resource update event type: %T", newObj)
 		setupLog.Error(err, "unknown type in subscription resource update event")
+		return
 	}
 }
 
@@ -804,81 +918,86 @@ func (s *FlowWatcher) onSubscriptionResourceDelete(obj any) {
 		}
 
 		if resource.APIVersion == "" || resource.Kind == "" {
-			s.backfillPodSchema(resource)
+			err := s.backfillPodSchema(resource)
+			if err != nil {
+				setupLog.Error(err, "failed to backfill pod schema on subscription resource delete")
+				return
+			}
 		}
 		s.notifySubscriptions <- resource
 	default:
 		err := fmt.Errorf("unknown subscription resource delete event type: %T", obj)
 		setupLog.Error(err, "unknown type in subscription resource delete event")
+		return
 	}
 }
 
 // Backfill TypeMeta data that has been dropped
 // See: https://github.com/kubernetes/client-go/issues/541
-func (s *FlowWatcher) backfillFlowSchema(flow *v1alpha1.Flow) {
+func (s *FlowWatcher) backfillFlowSchema(flow *v1alpha1.Flow) error {
 	setupLog.Info("backfilling flow metadata")
 	gvk, err := apiutil.GVKForObject(flow, s.scheme)
 	if err != nil {
-		setupLog.Error(err, "unable to get flow schema info")
-		panic(err)
+		return fmt.Errorf("unable to get flow schema info: %s", err)
 	}
 	apiVersion, kind := gvk.ToAPIVersionAndKind()
 	flow.APIVersion = apiVersion
 	flow.Kind = kind
+	return nil
 }
 
 // Backfill TypeMeta data that has been dropped
 // See: https://github.com/kubernetes/client-go/issues/541
-func (s *FlowWatcher) backfillApplicationSchema(application *cdv1.Application) {
+func (s *FlowWatcher) backfillApplicationSchema(application *cdv1.Application) error {
 	setupLog.Info("backfilling application metadata")
 	gvk, err := apiutil.GVKForObject(application, s.scheme)
 	if err != nil {
-		setupLog.Error(err, "unable to get application schema info")
-		panic(err)
+		return fmt.Errorf("unable to get application schema info: %s", err)
 	}
 	apiVersion, kind := gvk.ToAPIVersionAndKind()
 	application.APIVersion = apiVersion
 	application.Kind = kind
+	return nil
 }
 
 // Backfill TypeMeta data that has been dropped
 // See: https://github.com/kubernetes/client-go/issues/541
-func (s *FlowWatcher) backfillRolloutSchema(rollout *rolloutsv1.Rollout) {
+func (s *FlowWatcher) backfillRolloutSchema(rollout *rolloutsv1.Rollout) error {
 	setupLog.Info("backfilling rollout metadata")
 	gvk, err := apiutil.GVKForObject(rollout, s.scheme)
 	if err != nil {
-		setupLog.Error(err, "unable to get rollout schema info")
-		panic(err)
+		return fmt.Errorf("unable to get rollout schema info: %s", err)
 	}
 	apiVersion, kind := gvk.ToAPIVersionAndKind()
 	rollout.APIVersion = apiVersion
 	rollout.Kind = kind
+	return nil
 }
 
 // Backfill TypeMeta data that has been dropped
 // See: https://github.com/kubernetes/client-go/issues/541
-func (s *FlowWatcher) backfillWorkflowSchema(workflow *workflowsv1.Workflow) {
+func (s *FlowWatcher) backfillWorkflowSchema(workflow *workflowsv1.Workflow) error {
 	setupLog.Info("backfilling workflow metadata")
 	gvk, err := apiutil.GVKForObject(workflow, s.scheme)
 	if err != nil {
-		setupLog.Error(err, "unable to get workflow schema info")
-		panic(err)
+		return fmt.Errorf("unable to get workflow schema info: %s", err)
 	}
 	apiVersion, kind := gvk.ToAPIVersionAndKind()
 	workflow.APIVersion = apiVersion
 	workflow.Kind = kind
+	return nil
 }
 
 // Backfill TypeMeta data that has been dropped
 // See: https://github.com/kubernetes/client-go/issues/541
-func (s *FlowWatcher) backfillPodSchema(pod *corev1.Pod) {
+func (s *FlowWatcher) backfillPodSchema(pod *corev1.Pod) error {
 	setupLog.Info("backfilling pod metadata")
 	gvk, err := apiutil.GVKForObject(pod, s.scheme)
 	if err != nil {
-		setupLog.Error(err, "unable to get pod schema info")
-		panic(err)
+		return fmt.Errorf("unable to get pod schema info: %s", err)
 	}
 	apiVersion, kind := gvk.ToAPIVersionAndKind()
 	pod.APIVersion = apiVersion
 	pod.Kind = kind
+	return nil
 }
