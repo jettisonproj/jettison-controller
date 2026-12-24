@@ -149,7 +149,6 @@ func (s *FlowWatcher) registerConn(conn *WebConn) {
 
 		if conn.ctx.Err() != nil {
 			conn.log.Info("connection cancelled during registration", "cause", context.Cause(conn.ctx))
-			close(conn.writeChan)
 			err := conn.conn.Close()
 			if err != nil {
 				conn.log.Error(err, "error closing connection during registration")
@@ -166,7 +165,7 @@ func (s *FlowWatcher) registerConn(conn *WebConn) {
 
 func (s *FlowWatcher) sendConn(conn *WebConn, message any) {
 	if conn.ctx.Err() != nil {
-		conn.log.Info("skip message send due to already closed write channel")
+		conn.log.Info("skip message send due to already cancelled connection")
 		return
 	}
 
@@ -174,7 +173,7 @@ func (s *FlowWatcher) sendConn(conn *WebConn, message any) {
 	case conn.writeChan <- message:
 		conn.log.Info("sent message to conn write channel")
 	case <-conn.ctx.Done():
-		conn.log.Info("skip message send due to closed write channel")
+		conn.log.Info("skip message send due to cancelled connection")
 	}
 }
 
@@ -261,48 +260,46 @@ func (s *FlowWatcher) sendInitialWorkflows(conn *WebConn, wg *sync.WaitGroup) {
 }
 
 func (s *FlowWatcher) writeConn(conn *WebConn) {
-	writeFailed := false
-	for message := range conn.writeChan {
-		if writeFailed {
-			conn.log.Info("skip consumed message due to write failure")
-			continue
-		}
-
-		err := conn.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
-		if err == nil {
-			err = conn.conn.WriteJSON(message)
-		}
-
-		if err != nil {
-			writeFailed = true
-			conn.log.Error(err, "failed to write to conn. Closing...")
-
-			conn.cancelCauseFunc(fmt.Errorf("closing connection due to write error"))
-			err := conn.conn.Close()
-			if err != nil {
-				conn.log.Error(err, "error closing connection after write failure")
+	for {
+		select {
+		case message := <-conn.writeChan:
+			err := conn.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
+			if err == nil {
+				err = conn.conn.WriteJSON(message)
 			}
 
-			go func() {
-				s.unregister <- conn
-			}()
+			if err != nil {
+				conn.log.Error(err, "failed to write to conn. Closing...")
 
-			continue
-		}
+				conn.cancelCauseFunc(fmt.Errorf("closing connection due to write error"))
+				err := conn.conn.Close()
+				if err != nil {
+					conn.log.Error(err, "error closing connection after write failure")
+				}
 
-		if webErrorList, isWebErrorList := message.(WebErrorList); isWebErrorList {
-			for i := range webErrorList.Items {
-				if webErrorList.Items[i].Spec.UnregisterAfterWrite {
-					go func() {
-						s.unregister <- conn
-					}()
-					break
+				go func() {
+					s.unregister <- conn
+				}()
+
+				return
+			}
+
+			if webErrorList, isWebErrorList := message.(WebErrorList); isWebErrorList {
+				for i := range webErrorList.Items {
+					if webErrorList.Items[i].Spec.UnregisterAfterWrite {
+						go func() {
+							s.unregister <- conn
+						}()
+						conn.log.Info("unregistering connection after write")
+						return
+					}
 				}
 			}
+		case <-conn.ctx.Done():
+			conn.log.Info("end write loop for connection")
+			return
 		}
 	}
-
-	conn.log.Info("end write loop for connection")
 }
 
 func (s *FlowWatcher) readConn(conn *WebConn) {
@@ -524,10 +521,7 @@ func (s *FlowWatcher) unregisterConn(conn *WebConn) {
 	// Step 2: Remove from the conns. No new writes will be attempted
 	delete(s.conns, conn)
 
-	// Step 3: Close the write channel
-	close(conn.writeChan)
-
-	// Step 4: Close the connection
+	// Step 3: Close the connection
 	err := conn.conn.Close()
 	if err != nil {
 		conn.log.Error(err, "error closing connection")
