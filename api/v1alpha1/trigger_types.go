@@ -4,12 +4,16 @@ const (
 	// The available trigger sources. Should be pascalcased
 	gitHubPullRequestTriggerSource = "GitHubPullRequest"
 	gitHubPushTriggerSource        = "GitHubPush"
+	giteaPullRequestTriggerSource  = "GiteaPullRequest"
+	giteaPushTriggerSource         = "GiteaPush"
 )
 
 var (
 	triggerSources = []string{
 		gitHubPullRequestTriggerSource,
 		gitHubPushTriggerSource,
+		giteaPullRequestTriggerSource,
+		giteaPushTriggerSource,
 	}
 )
 
@@ -46,6 +50,30 @@ type GitHubPushTrigger struct {
 	BaseTriggerFields
 
 	// The url of the GitHub repo. For example: https://github.com/jettisonproj/rollouts-demo.git
+	RepoUrl string `json:"repoUrl"`
+	// Optional base ref for the push event. This is typically the default
+	// branch name such as "main" or "master"
+	// Defaults to "main"
+	// +optional
+	BaseRef *string `json:"baseRef,omitzero"`
+}
+
+type GiteaPullRequestTrigger struct {
+	BaseTriggerFields
+
+	// The url of the Gitea repo. For example: todo
+	RepoUrl string `json:"repoUrl"`
+	// Optional list of Gitea pull request event types that will trigger the PR workflow.
+	// These are the "action" values of the Gitea pull_request webhook
+	// Defaults to [opened, reopened, synchronized]. This is slightly different from the GitHub default
+	// +optional
+	PullRequestEvents []string `json:"pullRequestEvents,omitzero"`
+}
+
+type GiteaPushTrigger struct {
+	BaseTriggerFields
+
+	// The url of Gitea GitHub repo. For example: todo
 	RepoUrl string `json:"repoUrl"`
 	// Optional base ref for the push event. This is typically the default
 	// branch name such as "main" or "master"

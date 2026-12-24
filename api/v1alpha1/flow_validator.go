@@ -20,6 +20,12 @@ func (f Flow) validate(triggers []v1alpha1base.BaseTrigger, steps []v1alpha1base
 			}
 		case *GitHubPushTrigger:
 			// No additional validation needed
+		case *GiteaPullRequestTrigger:
+			if len(trigger.PullRequestEvents) == 0 {
+				return fmt.Errorf("GiteaPullRequestTrigger pullRequestEvents cannot be empty")
+			}
+		case *GiteaPushTrigger:
+			// No additional validation needed
 		default:
 			return fmt.Errorf("unknown trigger type: %T", trigger)
 
