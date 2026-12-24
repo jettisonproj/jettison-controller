@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+	"time"
 
 	cdv1 "github.com/argoproj/argo-cd/v3/pkg/apis/application/v1alpha1"
 	rolloutsv1 "github.com/argoproj/argo-rollouts/pkg/apis/rollouts/v1alpha1"
@@ -23,6 +24,10 @@ import (
 
 	v1alpha1 "github.com/jettisonproj/jettison-controller/api/v1alpha1"
 	"github.com/jettisonproj/jettison-controller/internal/webserver/argosync"
+)
+
+const (
+	wsWriteTimeout = 30 * time.Second
 )
 
 var (
@@ -258,6 +263,8 @@ func (s *FlowWatcher) writeConn(conn *WebConn) {
 			conn.log.Info("skip consumed message due to write failure")
 			continue
 		}
+
+		conn.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
 
 		err := conn.conn.WriteJSON(message)
 		if err != nil {
