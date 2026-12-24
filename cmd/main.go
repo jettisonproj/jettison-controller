@@ -212,7 +212,11 @@ func main() {
 		&corev1.Pod{},
 		webserver.JETTISON_APP_INDEX_KEY,
 		func(obj client.Object) []string {
-			item := obj.(*corev1.Pod)
+			item, ok := obj.(*corev1.Pod)
+			if !ok {
+				setupLog.Error(nil, "error indexing pod due to unexpected type: %T", obj)
+				return nil
+			}
 			appLabel := item.ObjectMeta.Labels[webserver.JETTISON_APP_LABEL_KEY]
 			if appLabel == "" {
 				return nil

@@ -17,13 +17,23 @@ func getWorkflowsFromMysql(workflowMysqlAddr string) ([]workflowsv1.Workflow, er
 	if err != nil {
 		return nil, fmt.Errorf("failed to open mysql db %s: %s", workflowMysqlAddr, err)
 	}
-	defer db.Close()
+	defer func() {
+		err := db.Close()
+		if err != nil {
+			setupLog.Error(err, "failed to close db")
+		}
+	}()
 
 	rows, err := db.Query("SELECT workflow from argo_archived_workflows")
 	if err != nil {
 		return nil, fmt.Errorf("failed to query mysql db %s: %s", workflowMysqlAddr, err)
 	}
-	defer rows.Close()
+	defer func() {
+		err := rows.Close()
+		if err != nil {
+			setupLog.Error(err, "failed to close db rows")
+		}
+	}()
 
 	var workflows []workflowsv1.Workflow
 	for rows.Next() {
