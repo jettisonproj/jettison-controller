@@ -22,7 +22,16 @@ func (s *FlowWatcher) handleResourceSubscriptionMessage(
 	)
 
 	if resourceSubscription.SubscriptionType != POD_SUBSCRIPTION_TYPE {
-		panic(fmt.Errorf("unexpected subscription type %s", resourceSubscription.SubscriptionType))
+		err := fmt.Errorf("unexpected subscription type %s", resourceSubscription.SubscriptionType)
+		s.sendWebErrorAndClose(
+			conn,
+			err,
+			resourceSubscription.Namespace,
+			resourceSubscription.Name,
+			webErrorKind,
+			"subscription type error",
+		)
+		return
 	}
 
 	s.subscribe <- WebConnResourceSubscription{
