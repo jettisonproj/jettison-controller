@@ -21,7 +21,8 @@ type WebConn struct {
 	conn *websocket.Conn
 
 	// The write channel for the connection
-	// Used to synchronize writes. Enforces one writer
+	// Used to synchronize writes. Enforces one writer at a time
+	// Never closed, since there are multiple senders. Cancel ctx to stop writes instead
 	writeChan chan any
 
 	// Whether this is an auxiliary websocket connection. For example,
