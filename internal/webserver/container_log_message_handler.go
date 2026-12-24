@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	v1 "k8s.io/api/core/v1"
@@ -188,7 +189,7 @@ func (s *FlowWatcher) sendLogLines(
 				Name:       containerLogMessageData.PodName,
 				Spec: ContainerLogSpec{
 					ContainerName: containerLogMessageData.ContainerName,
-					LogLines:      logLines,
+					LogLines:      slices.Clone(logLines),
 				},
 			},
 		},
