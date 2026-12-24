@@ -34,7 +34,7 @@ type WebErrorSpec struct {
 
 	// Whether to unregister the connection after the next write
 	// Useful for ensuring a message is sent before unregistering
-	UnregisterAfterWrite bool
+	UnregisterAfterWrite bool `json:"unregisterAfterWrite"`
 }
 
 // WebError is the Schema for the errors returned by the webserver
