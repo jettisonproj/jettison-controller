@@ -32,6 +32,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
   gofmt -d -e -s api cmd internal test/e2e && \
   go vet ./... && \
   go tool staticcheck ./... && \
+  go tool errcheck -asserts -blank ./... && \
   go fix -diff ./... && \
   go test $(go list ./... | grep -v /e2e) -coverprofile cover.out
 
