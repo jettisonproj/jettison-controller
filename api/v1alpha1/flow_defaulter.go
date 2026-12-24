@@ -18,10 +18,15 @@ const (
 )
 
 var (
-	defaultPullRequestEvents = []string{
+	defaultGitHubPullRequestEvents = []string{
 		"opened",
 		"reopened",
 		"synchronize",
+	}
+	defaultGiteaPullRequestEvents = []string{
+		"opened",
+		"reopened",
+		"synchronized",
 	}
 )
 
@@ -32,10 +37,20 @@ func (f *Flow) applyDefaults(triggers []v1alpha1base.BaseTrigger, steps []v1alph
 		switch trigger := triggers[i].(type) {
 		case *GitHubPullRequestTrigger:
 			if trigger.PullRequestEvents == nil {
-				trigger.PullRequestEvents = defaultPullRequestEvents
+				trigger.PullRequestEvents = defaultGitHubPullRequestEvents
 			}
 			defaultActiveDeadlineSeconds = max(defaultActiveDeadlineSeconds, defaultActiveDeadlineSecondsPR)
 		case *GitHubPushTrigger:
+			if trigger.BaseRef == nil {
+				trigger.BaseRef = new(defaultBaseRef)
+			}
+			defaultActiveDeadlineSeconds = max(defaultActiveDeadlineSeconds, defaultActiveDeadlineSecondsPush)
+		case *GiteaPullRequestTrigger:
+			if trigger.PullRequestEvents == nil {
+				trigger.PullRequestEvents = defaultGiteaPullRequestEvents
+			}
+			defaultActiveDeadlineSeconds = max(defaultActiveDeadlineSeconds, defaultActiveDeadlineSecondsPR)
+		case *GiteaPushTrigger:
 			if trigger.BaseRef == nil {
 				trigger.BaseRef = new(defaultBaseRef)
 			}

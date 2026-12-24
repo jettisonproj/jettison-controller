@@ -40,6 +40,18 @@ func parseTrigger(rawTrigger RawMessage) (v1alpha1base.BaseTrigger, error) {
 			return nil, fmt.Errorf("failed to parse GitHubPushTrigger: %s", err)
 		}
 		return &gitHubPushTrigger, nil
+	case giteaPullRequestTriggerSource:
+		giteaPullRequestTrigger := GiteaPullRequestTrigger{}
+		if err := json.Unmarshal(rawTrigger.RawMessage, &giteaPullRequestTrigger); err != nil {
+			return nil, fmt.Errorf("failed to parse GiteaPullRequestTrigger: %s", err)
+		}
+		return &giteaPullRequestTrigger, nil
+	case giteaPushTriggerSource:
+		giteaPushTrigger := GiteaPushTrigger{}
+		if err := json.Unmarshal(rawTrigger.RawMessage, &giteaPushTrigger); err != nil {
+			return nil, fmt.Errorf("failed to parse GiteaPushTrigger: %s", err)
+		}
+		return &giteaPushTrigger, nil
 	default:
 		return nil, fmt.Errorf("unknown triggerSource: %s should be one of: %s", baseTrigger.TriggerSource, strings.Join(triggerSources, ", "))
 	}
