@@ -264,9 +264,11 @@ func (s *FlowWatcher) writeConn(conn *WebConn) {
 			continue
 		}
 
-		conn.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
+		err := conn.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
+		if err == nil {
+			err = conn.conn.WriteJSON(message)
+		}
 
-		err := conn.conn.WriteJSON(message)
 		if err != nil {
 			writeFailed = true
 			conn.log.Error(err, "failed to write to conn. Closing...")

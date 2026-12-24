@@ -184,15 +184,25 @@ func (s *FlowWebServer) handleFlow(w http.ResponseWriter, r *http.Request) {
 		if apierrors.IsNotFound(err) {
 			log.FromContext(ctx).Info("flow not found", "namespace", namespace, "name", name)
 			w.WriteHeader(http.StatusNotFound)
-			fmt.Fprintf(w, `{"error":"flow not found"}`)
+			_, err := fmt.Fprintf(w, `{"error":"flow not found"}`)
+			if err != nil {
+				log.FromContext(ctx).Error(err, "failed to write response for flow not found", "namespace", namespace, "name", name)
+			}
 			return
 		}
 		log.FromContext(ctx).Error(err, "failed to fetch flow", "namespace", namespace, "name", name)
 		w.WriteHeader(http.StatusInternalServerError)
-		fmt.Fprintf(w, `{"error":"failed to fetch flow"}`)
+		_, err := fmt.Fprintf(w, `{"error":"failed to fetch flow"}`)
+		if err != nil {
+			log.FromContext(ctx).Error(err, "failed to write response for flow error", "namespace", namespace, "name", name)
+		}
 		return
 	}
-	json.NewEncoder(w).Encode(flow)
+
+	err = json.NewEncoder(w).Encode(flow)
+	if err != nil {
+		log.FromContext(ctx).Error(err, "failed to write response for flow", "namespace", namespace, "name", name)
+	}
 }
 
 func (s *FlowWebServer) handleApplication(w http.ResponseWriter, r *http.Request) {
@@ -211,15 +221,25 @@ func (s *FlowWebServer) handleApplication(w http.ResponseWriter, r *http.Request
 		if apierrors.IsNotFound(err) {
 			log.FromContext(ctx).Info("application not found", "namespace", namespace, "name", name)
 			w.WriteHeader(http.StatusNotFound)
-			fmt.Fprintf(w, `{"error":"application not found"}`)
+			_, err := fmt.Fprintf(w, `{"error":"application not found"}`)
+			if err != nil {
+				log.FromContext(ctx).Info("failed to write response for application not found", "namespace", namespace, "name", name)
+			}
 			return
 		}
 		log.FromContext(ctx).Error(err, "failed to fetch application", "namespace", namespace, "name", name)
 		w.WriteHeader(http.StatusInternalServerError)
-		fmt.Fprintf(w, `{"error":"failed to fetch application"}`)
+		_, err := fmt.Fprintf(w, `{"error":"failed to fetch application"}`)
+		if err != nil {
+			log.FromContext(ctx).Info("failed to write response for application error", "namespace", namespace, "name", name)
+		}
 		return
 	}
-	json.NewEncoder(w).Encode(application)
+
+	err = json.NewEncoder(w).Encode(application)
+	if err != nil {
+		log.FromContext(ctx).Info("failed to write response for application", "namespace", namespace, "name", name)
+	}
 }
 
 func (s *FlowWebServer) handlePod(w http.ResponseWriter, r *http.Request) {
@@ -238,15 +258,24 @@ func (s *FlowWebServer) handlePod(w http.ResponseWriter, r *http.Request) {
 		if apierrors.IsNotFound(err) {
 			log.FromContext(ctx).Info("pod not found", "namespace", namespace, "name", name)
 			w.WriteHeader(http.StatusNotFound)
-			fmt.Fprintf(w, `{"error":"pod not found"}`)
+			_, err := fmt.Fprintf(w, `{"error":"pod not found"}`)
+			if err != nil {
+				log.FromContext(ctx).Info("failed to write response for pod not found", "namespace", namespace, "name", name)
+			}
 			return
 		}
 		log.FromContext(ctx).Error(err, "failed to fetch pod", "namespace", namespace, "name", name)
 		w.WriteHeader(http.StatusInternalServerError)
-		fmt.Fprintf(w, `{"error":"failed to fetch pod"}`)
+		_, err := fmt.Fprintf(w, `{"error":"failed to fetch pod"}`)
+		if err != nil {
+			log.FromContext(ctx).Info("failed to write response for pod error", "namespace", namespace, "name", name)
+		}
 		return
 	}
-	json.NewEncoder(w).Encode(pod)
+	err = json.NewEncoder(w).Encode(pod)
+	if err != nil {
+		log.FromContext(ctx).Info("failed to write response for pod", "namespace", namespace, "name", name)
+	}
 }
 
 func (s *FlowWebServer) handleRollout(w http.ResponseWriter, r *http.Request) {
@@ -265,15 +294,24 @@ func (s *FlowWebServer) handleRollout(w http.ResponseWriter, r *http.Request) {
 		if apierrors.IsNotFound(err) {
 			log.FromContext(ctx).Info("rollout not found", "namespace", namespace, "name", name)
 			w.WriteHeader(http.StatusNotFound)
-			fmt.Fprintf(w, `{"error":"rollout not found"}`)
+			_, err := fmt.Fprintf(w, `{"error":"rollout not found"}`)
+			if err != nil {
+				log.FromContext(ctx).Info("failed to write response for rollout not found", "namespace", namespace, "name", name)
+			}
 			return
 		}
 		log.FromContext(ctx).Error(err, "failed to fetch rollout", "namespace", namespace, "name", name)
 		w.WriteHeader(http.StatusInternalServerError)
-		fmt.Fprintf(w, `{"error":"failed to fetch rollout"}`)
+		_, err := fmt.Fprintf(w, `{"error":"failed to fetch rollout"}`)
+		if err != nil {
+			log.FromContext(ctx).Info("failed to write response for rollout error", "namespace", namespace, "name", name)
+		}
 		return
 	}
-	json.NewEncoder(w).Encode(rollout)
+	err = json.NewEncoder(w).Encode(rollout)
+	if err != nil {
+		log.FromContext(ctx).Info("failed to write response for rollout", "namespace", namespace, "name", name)
+	}
 }
 
 func (s *FlowWebServer) handleWorkflow(w http.ResponseWriter, r *http.Request) {
@@ -297,19 +335,32 @@ func (s *FlowWebServer) handleWorkflow(w http.ResponseWriter, r *http.Request) {
 			)
 			mysqlWorkflow, found := s.getMysqlWorkflow(namespace, name)
 			if found {
-				json.NewEncoder(w).Encode(mysqlWorkflow)
+				err := json.NewEncoder(w).Encode(mysqlWorkflow)
+				if err != nil {
+					log.FromContext(ctx).Info("failed to write response for mysql workflow", "namespace", namespace, "name", name)
+				}
 				return
 			}
 			w.WriteHeader(http.StatusNotFound)
-			fmt.Fprintf(w, `{"error":"workflow not found"}`)
+			_, err := fmt.Fprintf(w, `{"error":"workflow not found"}`)
+			if err != nil {
+				log.FromContext(ctx).Info("failed to write response for workflow not found", "namespace", namespace, "name", name)
+			}
 			return
 		}
 		log.FromContext(ctx).Error(err, "failed to fetch workflow", "namespace", namespace, "name", name)
 		w.WriteHeader(http.StatusInternalServerError)
-		fmt.Fprintf(w, `{"error":"failed to fetch workflow"}`)
+		_, err := fmt.Fprintf(w, `{"error":"failed to fetch workflow"}`)
+		if err != nil {
+			log.FromContext(ctx).Info("failed to write response for workflow error", "namespace", namespace, "name", name)
+		}
 		return
 	}
-	json.NewEncoder(w).Encode(workflow)
+
+	err = json.NewEncoder(w).Encode(workflow)
+	if err != nil {
+		log.FromContext(ctx).Info("failed to write response for workflow", "namespace", namespace, "name", name)
+	}
 }
 
 func (s *FlowWebServer) getMysqlWorkflow(namespace string, name string) (workflowsv1.Workflow, bool) {
@@ -346,7 +397,10 @@ func (s *FlowWebServer) syncApplication(w http.ResponseWriter, r *http.Request) 
 		// todo handle 404 not found error
 		log.FromContext(ctx).Error(err, "failed to sync ArgoCD application")
 		w.WriteHeader(http.StatusInternalServerError)
-		fmt.Fprintf(w, `{"error":"failed to sync ArgoCD application"}`)
+		_, err := fmt.Fprintf(w, `{"error":"failed to sync ArgoCD application"}`)
+		if err != nil {
+			log.FromContext(ctx).Error(err, "failed to write response for ArgoCD application sync error")
+		}
 		return
 	}
 
@@ -356,7 +410,10 @@ func (s *FlowWebServer) syncApplication(w http.ResponseWriter, r *http.Request) 
 		"namespace", namespace,
 	)
 	w.WriteHeader(http.StatusOK)
-	fmt.Fprintf(w, `{"message":"application synced successfully"}`)
+	_, err = fmt.Fprintf(w, `{"message":"application synced successfully"}`)
+	if err != nil {
+		log.FromContext(ctx).Error(err, "failed to write response for ArgoCD application sync success")
+	}
 }
 
 // Returns a new server with sane defaults. Based on internal package:
