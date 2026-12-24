@@ -3,7 +3,9 @@ package webserver
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"sync"
 	"time"
@@ -28,6 +30,7 @@ import (
 
 const (
 	wsWriteTimeout = 30 * time.Second
+	wsReadLimit    = 4096
 )
 
 var (
@@ -305,9 +308,24 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 	defer func() {
 		s.unregister <- conn
 	}()
+
+	conn.conn.SetReadLimit(wsReadLimit)
+
 	for {
-		messageType, message, err := conn.conn.ReadMessage()
+		messageType, message, err := readWithLimit(conn.conn)
 		if err != nil {
+			if errors.Is(err, websocket.ErrReadLimit) {
+				s.sendWebErrorAndClose(
+					conn,
+					err,
+					s.controllerPodNamespace,
+					s.controllerPodName,
+					webErrorKind,
+					"reached server read limit",
+				)
+				continue
+			}
+
 			if websocket.IsUnexpectedCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway) {
 				if websocket.IsUnexpectedCloseError(err, websocket.CloseAbnormalClosure) {
 					conn.log.Error(err, "unexpected close error")
@@ -426,6 +444,22 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 			continue
 		}
 	}
+}
+
+func readWithLimit(conn *websocket.Conn) (int, []byte, error) {
+	messageType, reader, err := conn.NextReader()
+	if err != nil {
+		return messageType, nil, err
+	}
+
+	message, err := io.ReadAll(io.LimitReader(reader, wsReadLimit+1))
+	if err != nil {
+		return messageType, nil, err
+	}
+	if len(message) > wsReadLimit {
+		return messageType, nil, websocket.ErrReadLimit
+	}
+	return messageType, message, nil
 }
 
 // Register the resource subscription for connection
