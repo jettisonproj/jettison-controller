@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	wsWriteTimeout = 30 * time.Second
+	wsWriteTimeout = 10 * time.Second
 	wsCloseTimeout = time.Second
 	wsReadLimit    = 4096
 )
