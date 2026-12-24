@@ -235,7 +235,22 @@ func (s *FlowWatcher) sendPod(
 		return
 	}
 	if pod.APIVersion == "" || pod.Kind == "" {
-		s.backfillPodSchema(pod)
+		err := s.backfillPodSchema(pod)
+		if err != nil {
+			s.sendWebErrorAndClose(
+				conn,
+				err,
+				containerLogMessageData.Namespace,
+				containerLogMessageData.PodName,
+				podGetWebError,
+				fmt.Sprintf(
+					"failed backfill pod schema before sending: %s/%s",
+					containerLogMessageData.Namespace,
+					containerLogMessageData.PodName,
+				),
+			)
+			return
+		}
 	}
 
 	s.sendConn(conn, v1.PodList{
