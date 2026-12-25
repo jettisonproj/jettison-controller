@@ -42,7 +42,7 @@ func TestLoadFlowSecrets(t *testing.T) {
 		objects = append(objects, buildSourceSecret(secretName))
 	}
 	// Secrets outside the source namespace are not loaded
-	otherSecret := buildSourceSecret("github-access")
+	otherSecret := buildSourceSecret("github-key")
 	otherSecret.Namespace = "other"
 	otherSecret.Data["key"] = []byte("other")
 	objects = append(objects, otherSecret)
@@ -79,12 +79,12 @@ func TestBuildFlowSecret(t *testing.T) {
 	expectedSecret, err := testutil.ParseYaml[corev1.Secret](secretPath)
 	require.Nilf(t, err, "failed to parse secret: %s", secretPath)
 
-	sourceSecret := buildSourceSecret("github-access")
+	sourceSecret := buildSourceSecret("github-key")
 	secret := secretbuilder.BuildFlowSecret(sourceSecret, "wavesmp")
 
 	require.Equal(t, expectedSecret, secret)
 
 	// The data is copied, so changes to the copy do not affect the source
 	secret.Data["key"] = []byte("changed")
-	require.Equal(t, []byte("value-github-access"), sourceSecret.Data["key"])
+	require.Equal(t, []byte("value-github-key"), sourceSecret.Data["key"])
 }

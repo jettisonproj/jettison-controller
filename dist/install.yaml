@@ -295,7 +295,6 @@ rules:
 - apiGroups:
   - ""
   resourceNames:
-  - github-access
   - github-key
   - regcred
   - s3-access
