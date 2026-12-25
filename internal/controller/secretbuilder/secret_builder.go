@@ -20,7 +20,6 @@ const (
 
 // Names of the secrets needed by each Flow namespace
 var FlowSecretNames = []string{
-	"github-access",
 	"github-key",
 	"regcred",
 	"s3-access",
