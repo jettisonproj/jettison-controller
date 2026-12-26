@@ -1,0 +1,54 @@
+#
+# Gitea push flow for jettisonproj/rollouts-demo
+#
+apiVersion: workflows.jettisonproj.io/v1alpha1
+kind: Flow
+metadata:
+  name: gitea-push
+spec:
+  activeDeadlineSeconds: 7200
+  triggers:
+  - triggerName: gitea-push
+    triggerSource: GiteaPush
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo.git"
+    baseRef: "master"
+  steps:
+  - stepName: docker-build-test-publish
+    stepSource: DockerBuildTestPublish
+    dockerfilePath: "subdir/Dockerfile"
+    dockerContextDir: "subdir"
+    volumeMounts:
+    - name: volume-mount-1
+      mountPath: /volume-mount-path-1
+    volumes:
+    - name: volume-1
+      secret:
+        secretName: volume-secret-1
+    artifacts:
+    - key: playwright-report.tar.gz
+      path: /playwright-report.tar.gz
+      optional: true
+    - key: test-results.tar.gz
+      path: /test-results.tar.gz
+      optional: true
+  - stepName: deploy-to-dev
+    stepSource: ArgoCD
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git"
+    repoPath: "dev"
+    baseRef: "master"
+    dependsOn:
+    - docker-build-test-publish
+  - stepName: deploy-to-staging
+    stepSource: ArgoCD
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git"
+    repoPath: "staging"
+    baseRef: "master"
+    dependsOn:
+      - docker-build-test-publish
+  - stepName: deploy-to-prod
+    stepSource: ArgoCD
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git"
+    repoPath: "prod"
+    baseRef: "master"
+    dependsOn:
+      - deploy-to-staging
