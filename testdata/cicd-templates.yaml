@@ -56,6 +56,43 @@ spec:
         # export a global parameter so that it's available in the global exit handler.
         # it can be accessed under the object: workflow.outputs.parameters
         globalName: check-run-id
+  # deploy-step-gitea-status-start
+  # Starts a pending Gitea commit status for the specified commit.
+  - name: deploy-step-gitea-status-start
+    activeDeadlineSeconds: 300 # 5m
+    inputs:
+      parameters:
+      - name: repo-short
+      # workflow-url - the url to the Argo Workflow UI of this workflow run
+      - name: workflow-url
+        value: "http://argo.localhost/workflows/{{workflow.namespace}}/{{workflow.name}}"
+      - name: event-type
+      - name: revision
+    container:
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:b4dd907ea4b5846b1c7fd3b54d1303a5caf067b6"
+      command:
+      - "/github-check"
+      args:
+      - "gitea-start"
+      - "--gitea-base-url"
+      - "http://gitea.gitea:3000"
+      - "--config-path"
+      - "/gitea-key/config.json"
+      - "--repo-short"
+      - "{{inputs.parameters.repo-short}}"
+      - "--details-url"
+      - "{{inputs.parameters.workflow-url}}"
+      - "--event-type"
+      - "{{inputs.parameters.event-type}}"
+      - "--head-sha"
+      - "{{inputs.parameters.revision}}"
+      volumeMounts:
+      - name: gitea-key
+        mountPath: /gitea-key
+    volumes:
+    - name: gitea-key
+      secret:
+        secretName: gitea-key
   # docker-build-test
   # Useful for PR build. Will run the image build, but skips publishing it
   - name: docker-build-test

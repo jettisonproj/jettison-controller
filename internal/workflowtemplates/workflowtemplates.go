@@ -125,6 +125,69 @@ var (
 		},
 	}
 
+	// deploy-step-gitea-status-start
+	// Starts a pending Gitea commit status for the specified commit.
+	GiteaStatusStartTemplate = workflowsv1.Template{
+		Name:                  "deploy-step-gitea-status-start",
+		ActiveDeadlineSeconds: &activeDeadlineSeconds5m, // 5m
+		Inputs: workflowsv1.Inputs{
+			Parameters: []workflowsv1.Parameter{
+				// repo-short - repo in the format <org-name>/<repo-name>
+				{
+					Name: "repo-short",
+				},
+				// workflow-url - the url to the Argo Workflow UI of this workflow run
+				{
+					Name:  "workflow-url",
+					Value: workflowsv1.AnyStringPtr("http://argo.localhost/workflows/{{workflow.namespace}}/{{workflow.name}}"),
+				},
+				// event-type - a short description of the event type (e.g. PR or Commit)
+				{
+					Name: "event-type",
+				},
+				// revision - the commit sha
+				{
+					Name: "revision",
+				},
+			},
+		},
+		Container: &corev1.Container{
+			Image: deployStepsGitHubCheckImage,
+			Command: []string{
+				"/github-check",
+			},
+			Args: []string{
+				"gitea-start",
+				"--gitea-base-url",
+				"http://gitea.gitea:3000",
+				"--config-path",
+				"/gitea-key/config.json",
+				"--repo-short",
+				"{{inputs.parameters.repo-short}}",
+				"--details-url",
+				"{{inputs.parameters.workflow-url}}",
+				"--event-type",
+				"{{inputs.parameters.event-type}}",
+				"--head-sha",
+				"{{inputs.parameters.revision}}",
+			},
+			VolumeMounts: []corev1.VolumeMount{
+				{
+					Name:      "gitea-key",
+					MountPath: "/gitea-key",
+				},
+			},
+		},
+		Volumes: []corev1.Volume{
+			{
+				Name: "gitea-key",
+				Secret: &corev1.SecretVolumeSource{
+					SecretName: "gitea-key",
+				},
+			},
+		},
+	}
+
 	// docker-build-test
 	// Useful for PR triggers. Will run the image build, but skips publishing it
 	DockerBuildTestTemplate = workflowsv1.Template{
@@ -778,6 +841,7 @@ var (
 		Spec: workflowsv1.WorkflowSpec{
 			Templates: []workflowsv1.Template{
 				GitHubCheckStartTemplate,
+				GiteaStatusStartTemplate,
 				DockerBuildTestTemplate,
 				DockerBuildTestPublishTemplate,
 				ArgoCDTemplate,

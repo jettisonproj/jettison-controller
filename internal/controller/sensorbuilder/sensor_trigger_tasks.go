@@ -32,7 +32,7 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 			if triggerType == "" {
 				triggerType = prTriggerType
 			} else if triggerType != prTriggerType {
-				return nil, "", fmt.Errorf("trigger types cannot be both %s and %s", prTriggerType, commitTriggerType)
+				return nil, "", fmt.Errorf("trigger types cannot be both GitHub %s and %s", prTriggerType, commitTriggerType)
 			}
 
 			initialDAGTask := workflowsv1.DAGTask{
@@ -66,7 +66,7 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 			if triggerType == "" {
 				triggerType = commitTriggerType
 			} else if triggerType != commitTriggerType {
-				return nil, "", fmt.Errorf("trigger types cannot be both %s and %s", prTriggerType, commitTriggerType)
+				return nil, "", fmt.Errorf("trigger types cannot be both GitHub %s and %s", prTriggerType, commitTriggerType)
 			}
 
 			initialDAGTask := workflowsv1.DAGTask{
@@ -90,6 +90,74 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 				TemplateRef: &workflowsv1.TemplateRef{
 					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
 					Template:     workflowtemplates.GitHubCheckStartTemplate.Name,
+					ClusterScope: true,
+				},
+			}
+			initialDAGTasks = append(initialDAGTasks, initialDAGTask)
+
+		case *v1alpha1.GiteaPullRequestTrigger:
+
+			if triggerType == "" {
+				triggerType = prTriggerType
+			} else if triggerType != prTriggerType {
+				return nil, "", fmt.Errorf("trigger types cannot be both Gitea %s and %s", prTriggerType, commitTriggerType)
+			}
+
+			initialDAGTask := workflowsv1.DAGTask{
+				Name: "gitea-check-start",
+				Arguments: workflowsv1.Arguments{
+					Parameters: []workflowsv1.Parameter{
+						{
+							Name:  "repo-short",
+							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+						},
+						{
+							Name:  "event-type",
+							Value: workflowsv1.AnyStringPtr(triggerType),
+						},
+						{
+							Name:  "revision",
+							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+						},
+					},
+				},
+				TemplateRef: &workflowsv1.TemplateRef{
+					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowtemplates.GiteaStatusStartTemplate.Name,
+					ClusterScope: true,
+				},
+			}
+			initialDAGTasks = append(initialDAGTasks, initialDAGTask)
+
+		case *v1alpha1.GiteaPushTrigger:
+
+			if triggerType == "" {
+				triggerType = commitTriggerType
+			} else if triggerType != commitTriggerType {
+				return nil, "", fmt.Errorf("trigger types cannot be both Gitea %s and %s", prTriggerType, commitTriggerType)
+			}
+
+			initialDAGTask := workflowsv1.DAGTask{
+				Name: "gitea-status-start",
+				Arguments: workflowsv1.Arguments{
+					Parameters: []workflowsv1.Parameter{
+						{
+							Name:  "repo-short",
+							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+						},
+						{
+							Name:  "event-type",
+							Value: workflowsv1.AnyStringPtr(triggerType),
+						},
+						{
+							Name:  "revision",
+							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+						},
+					},
+				},
+				TemplateRef: &workflowsv1.TemplateRef{
+					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowtemplates.GiteaStatusStartTemplate.Name,
 					ClusterScope: true,
 				},
 			}
