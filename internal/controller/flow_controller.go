@@ -40,6 +40,7 @@ import (
 	"github.com/jettisonproj/jettison-controller/internal/controller/eventbusbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/controller/eventsourcebuilder"
 	"github.com/jettisonproj/jettison-controller/internal/controller/ghsettings"
+	"github.com/jettisonproj/jettison-controller/internal/controller/giteasettings"
 	"github.com/jettisonproj/jettison-controller/internal/controller/pvcbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/controller/rbacbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/controller/secretbuilder"
@@ -57,6 +58,7 @@ type FlowReconciler struct {
 	Scheme          *runtime.Scheme
 	GitHubTransport *ghinstallation.AppsTransport
 	GitHubClient    *github.Client
+	GiteaClient     *giteasettings.Client
 
 	// APIReader reads directly from the API server. It is used for secrets,
 	// so the controller does not need to cache all secrets in the cluster
@@ -78,6 +80,11 @@ type FlowReconciler struct {
 	// e.g. EventSource and GitHub Settings
 	// Keep track of synced repoOrg/repoName to avoid unnecessary updates
 	SyncedGithubRepos map[string]map[string]bool
+
+	// Multiple Flows can share repos which are propagated to shared resources
+	// e.g. EventSource and Gitea Settings
+	// Keep track of synced repoOrg/repoName to avoid unnecessary updates
+	SyncedGiteaRepos map[string]map[string]bool
 }
 
 // +kubebuilder:rbac:groups=workflows.jettisonproj.io,resources=flows,verbs=get;list;watch;create;update;patch;delete
@@ -110,7 +117,7 @@ type FlowReconciler struct {
 // Jettison copies the Flow secrets from the source namespace into each Flow namespace.
 // Create cannot be restricted by resourceNames
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=create
-// +kubebuilder:rbac:groups="",resources=secrets,resourceNames=github-key;regcred;s3-access,verbs=get;update;patch;delete
+// +kubebuilder:rbac:groups="",resources=secrets,resourceNames=github-key;gitea-key;regcred;s3-access,verbs=get;update;patch;delete
 
 // Jettison reads deployed resources to provide updated info to users
 // +kubebuilder:rbac:groups="",resources=namespaces;pods;pods/log,verbs=get;list;watch
@@ -766,7 +773,7 @@ func (r *FlowReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	for _, flowTrigger := range flowTriggers {
 		switch trigger := flowTrigger.(type) {
 		case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
-			githubRepoOrg, githubRepoName, err := gitutil.GetGithubRepoOrgName(trigger.GetRepoUrl())
+			githubRepoOrg, githubRepoName, err := gitutil.GetRepoOrgName(trigger.GetRepoUrl())
 			if err != nil {
 				reconcilerlog.Error(err, "failed to get github repo name for EventSource", "flow", flow)
 				condition := metav1.Condition{
@@ -840,6 +847,81 @@ func (r *FlowReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 					r.SyncedGithubRepos[githubRepoOrg] = syncedGithubRepoNames
 				}
 				syncedGithubRepoNames[githubRepoName] = true
+			}
+
+		case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GiteaPushTrigger:
+			giteaRepoOrg, giteaRepoName, err := gitutil.GetRepoOrgName(trigger.GetRepoUrl())
+			if err != nil {
+				reconcilerlog.Error(err, "failed to get gitea repo name for EventSource", "flow", flow)
+				condition := metav1.Condition{
+					Type:    conditionType,
+					Status:  metav1.ConditionFalse,
+					Reason:  "EventSourceFailed",
+					Message: fmt.Sprintf("Failed to get gitea repo name for EventSource: %s", err),
+				}
+				if err := r.setCondition(ctx, req, flow, condition); err != nil {
+					reconcilerlog.Error(err, "failed to update Flow status after event source gitea repo name")
+					return ctrl.Result{}, err
+				}
+				return ctrl.Result{}, nil
+			}
+
+			syncedGiteaRepoNames, foundSyncedGiteaRepoOrg := r.SyncedGiteaRepos[giteaRepoOrg]
+			if !foundSyncedGiteaRepoOrg || !syncedGiteaRepoNames[giteaRepoName] {
+
+				eventSource := eventsourcebuilder.BuildGiteaEventSource(giteaRepoOrg, giteaRepoName)
+				existingEventSource := &eventsv1.EventSource{}
+				existingNamespaceName := client.ObjectKey{
+					Namespace: eventSource.ObjectMeta.Namespace,
+					Name:      eventSource.ObjectMeta.Name,
+				}
+				err = r.Get(ctx, existingNamespaceName, existingEventSource)
+				if err != nil && !apierrors.IsNotFound(err) {
+					reconcilerlog.Error(err, "failed to check for existing gitea event source")
+					// Let's return the error for the reconciliation be re-trigged again
+					return ctrl.Result{}, err
+				}
+
+				existingEventSourceNotFound := err != nil
+
+				// Note: The ownerRef for the EventSource cannot be set, since
+				// these are in a separate namespace
+
+				if existingEventSourceNotFound {
+					if err := r.Create(ctx, eventSource); err != nil {
+						reconcilerlog.Error(err, "failed to create gitea EventSource for Flow")
+						return ctrl.Result{}, err
+					}
+					detectedDrift = true
+				} else {
+					needsUpdate := mergeOwnedRepos(existingEventSource, giteaRepoOrg, giteaRepoName)
+					if needsUpdate {
+						if err := r.Update(ctx, existingEventSource); err != nil {
+							reconcilerlog.Error(err, "failed to update gitea EventSource for Flow")
+							return ctrl.Result{}, err
+						}
+						detectedDrift = true
+					} else {
+						reconcilerlog.Info("no gitea EventSource drift detected for Flow")
+					}
+				}
+
+				// Reconcile GitHub Settings
+				err := r.GiteaClient.SyncGiteaSettingsForRepo(
+					ctx,
+					giteaRepoOrg,
+					giteaRepoName,
+				)
+				if err != nil {
+					reconcilerlog.Error(err, "failed to sync Gitea settings for Flow")
+					return ctrl.Result{}, err
+				}
+
+				if !foundSyncedGiteaRepoOrg {
+					syncedGiteaRepoNames = make(map[string]bool)
+					r.SyncedGiteaRepos[giteaRepoOrg] = syncedGiteaRepoNames
+				}
+				syncedGiteaRepoNames[giteaRepoName] = true
 			}
 
 		default:

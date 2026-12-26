@@ -6,19 +6,23 @@ import (
 )
 
 const (
-	gitPrefix = "https://github.com/"
-	gitSuffix = ".git"
+	githubPrefix = "https://github.com/"
+	giteaPrefix  = "http://gitea.gitea:3000/"
+	gitSuffix    = ".git"
 )
 
-func GetGithubRepoOrgName(repoUrl string) (string, string, error) {
+func GetRepoOrgName(repoUrl string) (string, string, error) {
 
 	// Accept repoUrls with and without the git suffix
 	repoUrl = strings.TrimSuffix(repoUrl, gitSuffix)
 
-	// Currently, only GitHub urls are supported
-	repoPath, found := strings.CutPrefix(repoUrl, gitPrefix)
+	// Currently, only GitHub and Gitea urls are supported
+	repoPath, found := strings.CutPrefix(repoUrl, githubPrefix)
 	if !found {
-		return "", "", fmt.Errorf("invalid repoUrl prefix: %s", repoUrl)
+		repoPath, found = strings.CutPrefix(repoUrl, giteaPrefix)
+		if !found {
+			return "", "", fmt.Errorf("invalid repoUrl prefix: %s", repoUrl)
+		}
 	}
 
 	repoUrlParts := strings.Split(repoPath, "/")
@@ -30,10 +34,9 @@ func GetGithubRepoOrgName(repoUrl string) (string, string, error) {
 	return repoOrg, repoName, nil
 }
 
-func GetSourceRepoGlob(repoOrg string) string {
-	return fmt.Sprintf(
-		"%s%s/*",
-		gitPrefix,
-		repoOrg,
-	)
+func GetSourceRepoGlobs(repoOrg string) []string {
+	githubSourceRepoGlob := fmt.Sprintf("%s%s/*", githubPrefix, repoOrg)
+	giteaSourceRepoGlob := fmt.Sprintf("%s%s/*", giteaPrefix, repoOrg)
+	sourceRepoGlobs := []string{githubSourceRepoGlob, giteaSourceRepoGlob}
+	return sourceRepoGlobs
 }

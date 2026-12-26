@@ -70,6 +70,7 @@ Flow CR
 Key flags for local development:
 - `-workflow-mysql-address` — MySQL DSN (default: `/argo`)
 - `-github-key` — Path to GitHub App private key PEM file
+- `-gitea-key` — Path to Gitea config with bot token
 - `-argocd-key` — Path to ArgoCD password file
 - `-server-bind-address` — HTTP server (default: `:2846`)
 

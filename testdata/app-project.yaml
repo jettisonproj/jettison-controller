@@ -6,6 +6,7 @@ metadata:
 spec:
   sourceRepos:
   - "https://github.com/jettisonproj/*"
+  - "http://gitea.gitea:3000/jettisonproj/*"
   destinations:
   - server: https://kubernetes.default.svc
     namespace: jettisonproj

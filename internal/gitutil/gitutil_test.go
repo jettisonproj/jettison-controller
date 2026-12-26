@@ -8,7 +8,7 @@ import (
 	"github.com/jettisonproj/jettison-controller/internal/gitutil"
 )
 
-func TestGetGithubRepoOrgName(t *testing.T) {
+func TestGetRepoOrgName(t *testing.T) {
 	testCases := []struct {
 		name             string
 		repoUrl          string
@@ -16,14 +16,20 @@ func TestGetGithubRepoOrgName(t *testing.T) {
 		expectedRepoName string
 	}{
 		{
-			"TestGetGithubRepoOrgNameWithSuffix",
+			"TestGetRepoOrgNameWithSuffix",
 			"https://github.com/jettisonproj/jettison-controller.git",
 			"jettisonproj",
 			"jettison-controller",
 		},
 		{
-			"TestGetGithubRepoOrgNameWithoutSuffix",
+			"TestGetRepoOrgNameWithoutSuffix",
 			"https://github.com/jettisonproj/jettison-controller",
+			"jettisonproj",
+			"jettison-controller",
+		},
+		{
+			"TestGetRepoOrgNameGitea",
+			"http://gitea.gitea:3000/jettisonproj/jettison-controller.git",
 			"jettisonproj",
 			"jettison-controller",
 		},
@@ -31,7 +37,7 @@ func TestGetGithubRepoOrgName(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			repoOrg, repoName, err := gitutil.GetGithubRepoOrgName(tc.repoUrl)
+			repoOrg, repoName, err := gitutil.GetRepoOrgName(tc.repoUrl)
 			require.Nilf(t, err, "error getting repo org name")
 			require.Equalf(t, tc.expectedRepoOrg, repoOrg, "unexpected repo org")
 			require.Equalf(t, tc.expectedRepoName, repoName, "unexpected repo name")
@@ -39,12 +45,15 @@ func TestGetGithubRepoOrgName(t *testing.T) {
 	}
 }
 
-func TestGetSourceRepoGlob(t *testing.T) {
-	sourceRepoGlob := gitutil.GetSourceRepoGlob("jettisonproj")
+func TestGetSourceRepoGlobs(t *testing.T) {
+	sourceRepoGlobs := gitutil.GetSourceRepoGlobs("jettisonproj")
 	require.Equalf(
 		t,
-		"https://github.com/jettisonproj/*",
-		sourceRepoGlob,
-		"unexpected source repo glob",
+		[]string{
+			"https://github.com/jettisonproj/*",
+			"http://gitea.gitea:3000/jettisonproj/*",
+		},
+		sourceRepoGlobs,
+		"unexpected source repo globs",
 	)
 }
