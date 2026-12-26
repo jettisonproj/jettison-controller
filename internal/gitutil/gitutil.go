@@ -10,7 +10,7 @@ const (
 	gitSuffix = ".git"
 )
 
-func GetRepoOrgName(repoUrl string) (string, string, error) {
+func GetGithubRepoOrgName(repoUrl string) (string, string, error) {
 
 	// Accept repoUrls with and without the git suffix
 	repoUrl = strings.TrimSuffix(repoUrl, gitSuffix)

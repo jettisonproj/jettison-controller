@@ -8,12 +8,12 @@ import (
 
 const (
 	eventSourceNamespace   = "argo-events"
-	eventSourceName        = "github"
+	githubEventSourceName  = "github"
 	EventSourceSectionName = "ghwebhook"
 )
 
 var (
-	githubEventSource = eventsv1.GithubEventSource{
+	githubEventSourceSpec = eventsv1.GithubEventSource{
 		// GitHub will send events to following port and endpoint
 		Webhook: &eventsv1.WebhookContext{
 			// Endpoint to listen to events on
@@ -61,11 +61,11 @@ var (
 		Repositories: nil,
 	}
 
-	eventSource = eventsv1.EventSource{
+	githubEventSource = eventsv1.EventSource{
 		Kind:       eventsv1.EventSourceGroupVersionKind.Kind,
 		APIVersion: eventsv1.SchemeGroupVersion.String(),
 		Namespace:  eventSourceNamespace,
-		Name:       eventSourceName,
+		Name:       githubEventSourceName,
 		Spec: eventsv1.EventSourceSpec{
 			Service: &eventsv1.Service{
 				Ports: []corev1.ServicePort{
@@ -77,32 +77,32 @@ var (
 				},
 			},
 			Github: map[string]eventsv1.GithubEventSource{
-				EventSourceSectionName: githubEventSource,
+				EventSourceSectionName: githubEventSourceSpec,
 			},
 		},
 	}
 )
 
-func BuildEventSource(repoOrg string, repoName string) *eventsv1.EventSource {
+func BuildGithubEventSource(repoOrg string, repoName string) *eventsv1.EventSource {
 	return &eventsv1.EventSource{
-		TypeMeta:   eventSource.TypeMeta,
-		ObjectMeta: eventSource.ObjectMeta,
+		TypeMeta:   githubEventSource.TypeMeta,
+		ObjectMeta: githubEventSource.ObjectMeta,
 		Spec:       getEventSourceSpecWithRepos(repoOrg, repoName),
 	}
 }
 
 func getEventSourceSpecWithRepos(repoOrg string, repoName string) eventsv1.EventSourceSpec {
-	githubEventSourceWithRepos := githubEventSource
-	githubEventSourceWithRepos.Repositories = []eventsv1.OwnedRepositories{
+	githubEventSourceSpecWithRepos := githubEventSourceSpec
+	githubEventSourceSpecWithRepos.Repositories = []eventsv1.OwnedRepositories{
 		{
 			Owner: repoOrg,
 			Names: []string{repoName},
 		},
 	}
 
-	eventSourceSpecWithRepos := eventSource.Spec
+	eventSourceSpecWithRepos := githubEventSource.Spec
 	eventSourceSpecWithRepos.Github = map[string]eventsv1.GithubEventSource{
-		EventSourceSectionName: githubEventSourceWithRepos,
+		EventSourceSectionName: githubEventSourceSpecWithRepos,
 	}
 
 	return eventSourceSpecWithRepos

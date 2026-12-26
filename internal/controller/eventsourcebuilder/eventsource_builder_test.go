@@ -15,12 +15,12 @@ const (
 	testdataDir = "../../../testdata"
 )
 
-func TestBuildEventSource(t *testing.T) {
+func TestBuildGithubEventSource(t *testing.T) {
 	eventSourcePath := fmt.Sprintf("%s/%s", testdataDir, "eventsource-github.yaml")
 	expectedEventSource, err := testutil.ParseYaml[eventsv1.EventSource](eventSourcePath)
 	require.Nilf(t, err, "failed to parse event source: %s", eventSourcePath)
 
-	eventSource := eventsourcebuilder.BuildEventSource("jettisonproj", "rollouts-demo")
+	eventSource := eventsourcebuilder.BuildGithubEventSource("jettisonproj", "rollouts-demo")
 
 	require.Equal(t, expectedEventSource, eventSource)
 }

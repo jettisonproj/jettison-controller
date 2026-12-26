@@ -36,7 +36,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	v1alpha1 "github.com/jettisonproj/jettison-controller/api/v1alpha1"
-	v1alpha1base "github.com/jettisonproj/jettison-controller/api/v1alpha1/base"
 	"github.com/jettisonproj/jettison-controller/internal/controller/appbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/controller/eventbusbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/controller/eventsourcebuilder"
@@ -78,7 +77,7 @@ type FlowReconciler struct {
 	// Multiple Flows can share repos which are propagated to shared resources
 	// e.g. EventSource and GitHub Settings
 	// Keep track of synced repoOrg/repoName to avoid unnecessary updates
-	SyncedRepos map[string]map[string]bool
+	SyncedGithubRepos map[string]map[string]bool
 }
 
 // +kubebuilder:rbac:groups=workflows.jettisonproj.io,resources=flows,verbs=get;list;watch;create;update;patch;delete
@@ -764,80 +763,100 @@ func (r *FlowReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 
 	// Reconcile the EventSource
-	repoOrg, repoName, err := getTriggerRepoName(flow.Name, flowTriggers)
-	if err != nil {
-		reconcilerlog.Error(err, "failed to get repo name for EventSource", "flow", flow)
-		condition := metav1.Condition{
-			Type:    conditionType,
-			Status:  metav1.ConditionFalse,
-			Reason:  "EventSourceFailed",
-			Message: fmt.Sprintf("Failed to get repo name for EventSource: %s", err),
-		}
-		if err := r.setCondition(ctx, req, flow, condition); err != nil {
-			reconcilerlog.Error(err, "failed to update Flow status after event source repo name")
-			return ctrl.Result{}, err
-		}
-		return ctrl.Result{}, nil
-	}
-
-	syncedRepoNames, foundSyncedRepoOrg := r.SyncedRepos[repoOrg]
-	if !foundSyncedRepoOrg || !syncedRepoNames[repoName] {
-
-		eventSource := eventsourcebuilder.BuildEventSource(repoOrg, repoName)
-		existingEventSource := &eventsv1.EventSource{}
-		existingNamespaceName := client.ObjectKey{
-			Namespace: eventSource.ObjectMeta.Namespace,
-			Name:      eventSource.ObjectMeta.Name,
-		}
-		err = r.Get(ctx, existingNamespaceName, existingEventSource)
-		if err != nil && !apierrors.IsNotFound(err) {
-			reconcilerlog.Error(err, "failed to check for existing event source")
-			// Let's return the error for the reconciliation be re-trigged again
-			return ctrl.Result{}, err
-		}
-
-		existingEventSourceNotFound := err != nil
-
-		// Note: The ownerRef for the EventSource cannot be set, since
-		// these are in a separate namespace
-
-		if existingEventSourceNotFound {
-			if err := r.Create(ctx, eventSource); err != nil {
-				reconcilerlog.Error(err, "failed to create EventSource for Flow")
-				return ctrl.Result{}, err
-			}
-			detectedDrift = true
-		} else {
-			needsUpdate := mergeOwnedRepos(existingEventSource, repoOrg, repoName)
-			if needsUpdate {
-				if err := r.Update(ctx, existingEventSource); err != nil {
-					reconcilerlog.Error(err, "failed to update EventSource for Flow")
+	for _, flowTrigger := range flowTriggers {
+		switch trigger := flowTrigger.(type) {
+		case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
+			githubRepoOrg, githubRepoName, err := gitutil.GetGithubRepoOrgName(trigger.GetRepoUrl())
+			if err != nil {
+				reconcilerlog.Error(err, "failed to get github repo name for EventSource", "flow", flow)
+				condition := metav1.Condition{
+					Type:    conditionType,
+					Status:  metav1.ConditionFalse,
+					Reason:  "EventSourceFailed",
+					Message: fmt.Sprintf("Failed to get github repo name for EventSource: %s", err),
+				}
+				if err := r.setCondition(ctx, req, flow, condition); err != nil {
+					reconcilerlog.Error(err, "failed to update Flow status after event source github repo name")
 					return ctrl.Result{}, err
 				}
-				detectedDrift = true
-			} else {
-				reconcilerlog.Info("no EventSource drift detected for Flow")
+				return ctrl.Result{}, nil
 			}
-		}
 
-		// Reconcile GitHub Settings
-		err := ghsettings.SyncGitHubSettingsForRepo(
-			ctx,
-			r.GitHubTransport,
-			r.GitHubClient,
-			repoOrg,
-			repoName,
-		)
-		if err != nil {
-			reconcilerlog.Error(err, "failed to sync GitHub settings for Flow")
-			return ctrl.Result{}, err
-		}
+			syncedGithubRepoNames, foundSyncedGithubRepoOrg := r.SyncedGithubRepos[githubRepoOrg]
+			if !foundSyncedGithubRepoOrg || !syncedGithubRepoNames[githubRepoName] {
 
-		if !foundSyncedRepoOrg {
-			syncedRepoNames = make(map[string]bool)
-			r.SyncedRepos[repoOrg] = syncedRepoNames
+				eventSource := eventsourcebuilder.BuildGithubEventSource(githubRepoOrg, githubRepoName)
+				existingEventSource := &eventsv1.EventSource{}
+				existingNamespaceName := client.ObjectKey{
+					Namespace: eventSource.ObjectMeta.Namespace,
+					Name:      eventSource.ObjectMeta.Name,
+				}
+				err = r.Get(ctx, existingNamespaceName, existingEventSource)
+				if err != nil && !apierrors.IsNotFound(err) {
+					reconcilerlog.Error(err, "failed to check for existing github event source")
+					// Let's return the error for the reconciliation be re-trigged again
+					return ctrl.Result{}, err
+				}
+
+				existingEventSourceNotFound := err != nil
+
+				// Note: The ownerRef for the EventSource cannot be set, since
+				// these are in a separate namespace
+
+				if existingEventSourceNotFound {
+					if err := r.Create(ctx, eventSource); err != nil {
+						reconcilerlog.Error(err, "failed to create github EventSource for Flow")
+						return ctrl.Result{}, err
+					}
+					detectedDrift = true
+				} else {
+					needsUpdate := mergeOwnedRepos(existingEventSource, githubRepoOrg, githubRepoName)
+					if needsUpdate {
+						if err := r.Update(ctx, existingEventSource); err != nil {
+							reconcilerlog.Error(err, "failed to update github EventSource for Flow")
+							return ctrl.Result{}, err
+						}
+						detectedDrift = true
+					} else {
+						reconcilerlog.Info("no github EventSource drift detected for Flow")
+					}
+				}
+
+				// Reconcile GitHub Settings
+				err := ghsettings.SyncGitHubSettingsForRepo(
+					ctx,
+					r.GitHubTransport,
+					r.GitHubClient,
+					githubRepoOrg,
+					githubRepoName,
+				)
+				if err != nil {
+					reconcilerlog.Error(err, "failed to sync GitHub settings for Flow")
+					return ctrl.Result{}, err
+				}
+
+				if !foundSyncedGithubRepoOrg {
+					syncedGithubRepoNames = make(map[string]bool)
+					r.SyncedGithubRepos[githubRepoOrg] = syncedGithubRepoNames
+				}
+				syncedGithubRepoNames[githubRepoName] = true
+			}
+
+		default:
+			err := fmt.Errorf("unknown trigger type for flow %s: %T", flow.Name, trigger)
+			reconcilerlog.Error(err, "failed to get trigger for EventSource", "flow", flow)
+			condition := metav1.Condition{
+				Type:    conditionType,
+				Status:  metav1.ConditionFalse,
+				Reason:  "EventSourceFailed",
+				Message: fmt.Sprintf("Failed to get trigger for EventSource: %s", err),
+			}
+			if err := r.setCondition(ctx, req, flow, condition); err != nil {
+				reconcilerlog.Error(err, "failed to update Flow status after event source trigger")
+				return ctrl.Result{}, err
+			}
+			return ctrl.Result{}, nil
 		}
-		syncedRepoNames[repoName] = true
 	}
 
 	if detectedDrift {
@@ -865,35 +884,6 @@ func (r *FlowReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Owns(&eventsv1.Sensor{}).
 		Named("flow").
 		Complete(r)
-}
-
-func getTriggerRepoName(
-	flowName string,
-	flowTriggers []v1alpha1base.BaseTrigger,
-) (string, string, error) {
-
-	triggerRepoUrl, err := getTriggerRepoUrl(flowName, flowTriggers)
-	if err != nil {
-		return "", "", err
-	}
-	return gitutil.GetRepoOrgName(triggerRepoUrl)
-}
-
-func getTriggerRepoUrl(
-	flowName string,
-	flowTriggers []v1alpha1base.BaseTrigger,
-) (string, error) {
-	for _, flowTrigger := range flowTriggers {
-		switch trigger := flowTrigger.(type) {
-		case *v1alpha1.GitHubPullRequestTrigger:
-			return trigger.RepoUrl, nil
-		case *v1alpha1.GitHubPushTrigger:
-			return trigger.RepoUrl, nil
-		default:
-			return "", fmt.Errorf("unknown trigger type for flow %s: %T", flowName, trigger)
-		}
-	}
-	return "", fmt.Errorf("did not find trigger for flow: %s", flowName)
 }
 
 func mergeOwnedRepos(

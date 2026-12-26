@@ -7,4 +7,8 @@ type BaseTrigger interface {
 	GetTriggerName() string
 	// The type of trigger for the flow
 	GetTriggerSource() string
+	// The url of the repo.
+	// GitHub example: https://github.com/jettisonproj/rollouts-demo.git
+	// Gitea example: http://gitea.gitea:3000/jettisonproj/rollouts-demo.git
+	GetRepoUrl() string
 }
