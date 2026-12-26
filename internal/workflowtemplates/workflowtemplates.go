@@ -20,7 +20,7 @@ const (
 	// Deploy Step Image for GitHub Checks
 	deployStepsGitHubCheckImage = "ghcr.io/jettisonproj/deploy-steps/github-check:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
 	// Deploy Step Image for ArgoCD Config Update
-	deployStepsArgoCDImage = "ghcr.io/jettisonproj/deploy-steps/argocd:3616bd574601ba6f02982fe07021dce1be8ed3e1"
+	deployStepsArgoCDImage = "ghcr.io/jettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707"
 	// Deploy Step Image for Docker Build Diff Check
 	deployStepsDockerBuildDiffCheckImage = "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
 	// Deploy Step Image for Docker Build
