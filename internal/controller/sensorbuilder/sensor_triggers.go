@@ -54,6 +54,11 @@ func getWorkflowTemplate(
 		return nil, err
 	}
 
+	finalDagTask, err := getFinalDAGTask(flowTriggers, triggerType)
+	if err != nil {
+		return nil, err
+	}
+
 	templates := []workflowsv1.Template{
 		{
 			Name: "main",
@@ -84,7 +89,7 @@ func getWorkflowTemplate(
 			ServiceAccountName:    rbacbuilder.WorkflowServiceAccountName,
 			ActiveDeadlineSeconds: flow.Spec.ActiveDeadlineSeconds,
 			Hooks: workflowsv1.LifecycleHooks{
-				workflowsv1.ExitLifecycleEvent: getFinalDAGTask(triggerType),
+				workflowsv1.ExitLifecycleEvent: finalDagTask,
 			},
 		},
 	}

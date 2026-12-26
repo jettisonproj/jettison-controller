@@ -32,7 +32,7 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 			if triggerType == "" {
 				triggerType = prTriggerType
 			} else if triggerType != prTriggerType {
-				return nil, "", fmt.Errorf("trigger types cannot be both %s and %s", prTriggerType, commitTriggerType)
+				return nil, "", fmt.Errorf("trigger types cannot be both GitHub %s and %s", prTriggerType, commitTriggerType)
 			}
 
 			initialDAGTask := workflowsv1.DAGTask{
@@ -66,7 +66,7 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 			if triggerType == "" {
 				triggerType = commitTriggerType
 			} else if triggerType != commitTriggerType {
-				return nil, "", fmt.Errorf("trigger types cannot be both %s and %s", prTriggerType, commitTriggerType)
+				return nil, "", fmt.Errorf("trigger types cannot be both GitHub %s and %s", prTriggerType, commitTriggerType)
 			}
 
 			initialDAGTask := workflowsv1.DAGTask{
@@ -90,6 +90,74 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 				TemplateRef: &workflowsv1.TemplateRef{
 					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
 					Template:     workflowtemplates.GitHubCheckStartTemplate.Name,
+					ClusterScope: true,
+				},
+			}
+			initialDAGTasks = append(initialDAGTasks, initialDAGTask)
+
+		case *v1alpha1.GiteaPullRequestTrigger:
+
+			if triggerType == "" {
+				triggerType = prTriggerType
+			} else if triggerType != prTriggerType {
+				return nil, "", fmt.Errorf("trigger types cannot be both Gitea %s and %s", prTriggerType, commitTriggerType)
+			}
+
+			initialDAGTask := workflowsv1.DAGTask{
+				Name: "gitea-check-start",
+				Arguments: workflowsv1.Arguments{
+					Parameters: []workflowsv1.Parameter{
+						{
+							Name:  "repo-short",
+							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+						},
+						{
+							Name:  "event-type",
+							Value: workflowsv1.AnyStringPtr(triggerType),
+						},
+						{
+							Name:  "revision",
+							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+						},
+					},
+				},
+				TemplateRef: &workflowsv1.TemplateRef{
+					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowtemplates.GiteaStatusStartTemplate.Name,
+					ClusterScope: true,
+				},
+			}
+			initialDAGTasks = append(initialDAGTasks, initialDAGTask)
+
+		case *v1alpha1.GiteaPushTrigger:
+
+			if triggerType == "" {
+				triggerType = commitTriggerType
+			} else if triggerType != commitTriggerType {
+				return nil, "", fmt.Errorf("trigger types cannot be both Gitea %s and %s", prTriggerType, commitTriggerType)
+			}
+
+			initialDAGTask := workflowsv1.DAGTask{
+				Name: "gitea-check-start",
+				Arguments: workflowsv1.Arguments{
+					Parameters: []workflowsv1.Parameter{
+						{
+							Name:  "repo-short",
+							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+						},
+						{
+							Name:  "event-type",
+							Value: workflowsv1.AnyStringPtr(triggerType),
+						},
+						{
+							Name:  "revision",
+							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+						},
+					},
+				},
+				TemplateRef: &workflowsv1.TemplateRef{
+					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowtemplates.GiteaStatusStartTemplate.Name,
 					ClusterScope: true,
 				},
 			}
@@ -441,34 +509,75 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 	return dagTasks, additionalTemplates, triggerType, nil
 }
 
-func getFinalDAGTask(triggerType string) workflowsv1.LifecycleHook {
-	return workflowsv1.LifecycleHook{
-		Arguments: workflowsv1.Arguments{
-			Parameters: []workflowsv1.Parameter{
-				{
-					Name:  "repo-short",
-					Value: workflowsv1.AnyStringPtr("{{workflow.parameters.repo-short}}"),
-				},
-				{
-					Name:  "event-type",
-					Value: workflowsv1.AnyStringPtr(triggerType),
-				},
-				{
-					Name:  "check-run-id",
-					Value: workflowsv1.AnyStringPtr("{{workflow.outputs.parameters.check-run-id}}"),
-				},
-				{
-					Name:  "workflow-status",
-					Value: workflowsv1.AnyStringPtr("{{workflow.status}}"),
-				},
-			},
-		},
-		TemplateRef: &workflowsv1.TemplateRef{
-			Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-			Template:     workflowtemplates.GitHubCheckCompleteTemplate.Name,
-			ClusterScope: true,
-		},
+func getFinalDAGTask(flowTriggers []v1alpha1base.BaseTrigger, triggerType string) (workflowsv1.LifecycleHook, error) {
+	if len(flowTriggers) != 1 {
+		return workflowsv1.LifecycleHook{}, fmt.Errorf("unsupported number of triggers: %d", len(flowTriggers))
 	}
+
+	for i := range flowTriggers {
+		switch trigger := flowTriggers[i].(type) {
+		case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
+			return workflowsv1.LifecycleHook{
+				Arguments: workflowsv1.Arguments{
+					Parameters: []workflowsv1.Parameter{
+						{
+							Name:  "repo-short",
+							Value: workflowsv1.AnyStringPtr("{{workflow.parameters.repo-short}}"),
+						},
+						{
+							Name:  "event-type",
+							Value: workflowsv1.AnyStringPtr(triggerType),
+						},
+						{
+							Name:  "check-run-id",
+							Value: workflowsv1.AnyStringPtr("{{workflow.outputs.parameters.check-run-id}}"),
+						},
+						{
+							Name:  "workflow-status",
+							Value: workflowsv1.AnyStringPtr("{{workflow.status}}"),
+						},
+					},
+				},
+				TemplateRef: &workflowsv1.TemplateRef{
+					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowtemplates.GitHubCheckCompleteTemplate.Name,
+					ClusterScope: true,
+				},
+			}, nil
+		case *v1alpha1.GiteaPullRequestTrigger:
+		case *v1alpha1.GiteaPushTrigger:
+			return workflowsv1.LifecycleHook{
+				Arguments: workflowsv1.Arguments{
+					Parameters: []workflowsv1.Parameter{
+						{
+							Name:  "repo-short",
+							Value: workflowsv1.AnyStringPtr("{{workflow.parameters.repo-short}}"),
+						},
+						{
+							Name:  "event-type",
+							Value: workflowsv1.AnyStringPtr(triggerType),
+						},
+						{
+							Name:  "check-run-id",
+							Value: workflowsv1.AnyStringPtr("{{workflow.outputs.parameters.check-run-id}}"),
+						},
+						{
+							Name:  "workflow-status",
+							Value: workflowsv1.AnyStringPtr("{{workflow.status}}"),
+						},
+					},
+				},
+				TemplateRef: &workflowsv1.TemplateRef{
+					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowtemplates.GiteaCheckCompleteTemplate.Name,
+					ClusterScope: true,
+				},
+			}, nil
+		default:
+			return workflowsv1.LifecycleHook{}, fmt.Errorf("unknown trigger type: %T", trigger)
+		}
+	}
+	return workflowsv1.LifecycleHook{}, fmt.Errorf("unsupported number of triggers (unreachable): %d", len(flowTriggers))
 }
 
 // Get the dockerfile dependency for the specified step.

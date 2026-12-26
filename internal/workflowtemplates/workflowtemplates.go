@@ -125,6 +125,75 @@ var (
 		},
 	}
 
+	// deploy-step-gitea-status-start
+	// Starts a pending Gitea commit status for the specified commit.
+	GiteaStatusStartTemplate = workflowsv1.Template{
+		Name:                  "deploy-step-gitea-status-start",
+		ActiveDeadlineSeconds: &activeDeadlineSeconds5m, // 5m
+		Inputs: workflowsv1.Inputs{
+			Parameters: []workflowsv1.Parameter{
+				// gitea-base-url - the Gitea base url, e.g. todo
+				{
+					Name: "gitea-base-url",
+				},
+				// repo-short - repo in the format <org-name>/<repo-name>
+				{
+					Name: "repo-short",
+				},
+				// workflow-url - the url to the Argo Workflow UI of this workflow run
+				{
+					Name:  "workflow-url",
+					Value: workflowsv1.AnyStringPtr("https://argo.osoriano.com/workflows/{{workflow.namespace}}/{{workflow.name}}"),
+				},
+				// event-type - a short description of the event type (e.g. PR or Commit)
+				{
+					Name: "event-type",
+				},
+				// revision - the commit sha
+				{
+					Name: "revision",
+				},
+			},
+		},
+		Container: &corev1.Container{
+			Image: deployStepsGitHubCheckImage,
+			Command: []string{
+				"/github-check",
+			},
+			Args: []string{
+				"gitea-start",
+				"--gitea-base-url",
+				"{{inputs.parameters.gitea-base-url}}",
+				"--token-path",
+				"gitea-access/token",
+				"--repo-short",
+				"{{inputs.parameters.repo-short}}",
+				"--details-url",
+				"{{inputs.parameters.workflow-url}}",
+				"--event-type",
+				"{{inputs.parameters.event-type}}",
+				"--head-sha",
+				"{{inputs.parameters.revision}}",
+			},
+			VolumeMounts: []corev1.VolumeMount{
+				{
+					// Mount the bot user's token so we can update the git status
+					Name:      "gitea-access",
+					MountPath: "/gitea-access",
+				},
+			},
+		},
+		Volumes: []corev1.Volume{
+			// Mount the bot user's token so we can update the git status
+			{
+				Name: "gitea-access",
+				Secret: &corev1.SecretVolumeSource{
+					SecretName: "gitea-access",
+				},
+			},
+		},
+	}
+
 	// docker-build-test
 	// Useful for PR triggers. Will run the image build, but skips publishing it
 	DockerBuildTestTemplate = workflowsv1.Template{
@@ -771,6 +840,82 @@ var (
 		},
 	}
 
+	// deploy-step-gitea-status-complete
+	// Completes a Gitea commit status for the specified commit.
+	GiteaCheckCompleteTemplate = workflowsv1.Template{
+		Name:                  "deploy-step-gitea-status-complete",
+		ActiveDeadlineSeconds: &activeDeadlineSeconds5m, // 5m
+		Inputs: workflowsv1.Inputs{
+			Parameters: []workflowsv1.Parameter{
+				// gitea-base-url - the Gitea base url, e.g. todo
+				{
+					Name: "gitea-base-url",
+				},
+				// repo-short - repo in the format <org-name>/<repo-name>
+				{
+					Name: "repo-short",
+				},
+				// workflow-url - the url to the Argo Workflow UI of this workflow run
+				{
+					Name:  "workflow-url",
+					Value: workflowsv1.AnyStringPtr("https://argo.osoriano.com/workflows/{{workflow.namespace}}/{{workflow.name}}"),
+				},
+				// event-type - a short description of the event type (e.g. PR or Commit)
+				{
+					Name: "event-type",
+				},
+				// revision - the commit sha of the Gitea commit status to complete
+				{
+					Name: "revision",
+				},
+				// workflow-status - status that will be used to complete the Gitea commit status
+				{
+					Name: "workflow-status",
+				},
+			},
+		},
+		Container: &corev1.Container{
+			Image: deployStepsGitHubCheckImage,
+			Command: []string{
+				"/github-check",
+			},
+			Args: []string{
+
+				"gitea-complete",
+				"--gitea-base-url",
+				"{{inputs.parameters.gitea-base-url}}",
+				"--token-path",
+				"gitea-access/token",
+				"--repo-short",
+				"{{inputs.parameters.repo-short}}",
+				"--details-url",
+				"{{inputs.parameters.workflow-url}}",
+				"--event-type",
+				"{{inputs.parameters.event-type}}",
+				"--head-sha",
+				"{{inputs.parameters.revision}}",
+				"--workflow-status",
+				"{{inputs.parameters.workflow-status}}",
+			},
+			VolumeMounts: []corev1.VolumeMount{
+				{
+					// Mount the bot user's token so we can update the git status
+					Name:      "gitea-access",
+					MountPath: "/gitea-access",
+				},
+			},
+		},
+		Volumes: []corev1.Volume{
+			// Mount the bot user's token so we can update the git status
+			{
+				Name: "gitea-access",
+				Secret: &corev1.SecretVolumeSource{
+					SecretName: "gitea-access",
+				},
+			},
+		},
+	}
+
 	CICDTemplate = workflowsv1.ClusterWorkflowTemplate{
 		Kind:       workflows.ClusterWorkflowTemplateKind,
 		APIVersion: workflows.APIVersion,
@@ -778,11 +923,13 @@ var (
 		Spec: workflowsv1.WorkflowSpec{
 			Templates: []workflowsv1.Template{
 				GitHubCheckStartTemplate,
+				GiteaStatusStartTemplate,
 				DockerBuildTestTemplate,
 				DockerBuildTestPublishTemplate,
 				ArgoCDTemplate,
 				GitHubCreatePrTemplate,
 				GitHubCheckCompleteTemplate,
+				GiteaCheckCompleteTemplate,
 			},
 		},
 	}

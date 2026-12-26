@@ -56,6 +56,45 @@ spec:
         # export a global parameter so that it's available in the global exit handler.
         # it can be accessed under the object: workflow.outputs.parameters
         globalName: check-run-id
+  # deploy-step-gitea-status-start
+  # Starts a pending Gitea commit status for the specified commit.
+  - name: deploy-step-gitea-status-start
+    activeDeadlineSeconds: 300 # 5m
+    inputs:
+      parameters:
+      - name: gitea-base-url
+      - name: repo-short
+      # workflow-url - the url to the Argo Workflow UI of this workflow run
+      - name: workflow-url
+        value: "https://argo.osoriano.com/workflows/{{workflow.namespace}}/{{workflow.name}}"
+      - name: event-type
+      - name: revision
+    container:
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+      command:
+      - "/github-check"
+      args:
+      - "gitea-start"
+      - "--gitea-base-url"
+      - "{{inputs.parameters.gitea-base-url}}"
+      - "--token-path"
+      - "gitea-access/token"
+      - "--repo-short"
+      - "{{inputs.parameters.repo-short}}"
+      - "--details-url"
+      - "{{inputs.parameters.workflow-url}}"
+      - "--event-type"
+      - "{{inputs.parameters.event-type}}"
+      - "--head-sha"
+      - "{{inputs.parameters.revision}}"
+      volumeMounts:
+      - name: gitea-access
+        mountPath: /gitea-access
+    # Mount the bot user's token so we can update the git status
+    volumes:
+    - name: gitea-access
+      secret:
+        secretName: gitea-access
   # docker-build-test
   # Useful for PR build. Will run the image build, but skips publishing it
   - name: docker-build-test
@@ -424,3 +463,45 @@ spec:
     - name: github-key
       secret:
         secretName: github-key
+  # deploy-step-gitea-status-complete
+  # Completes a Gitea commit status for the specified commit.
+  - name: deploy-step-gitea-status-complete
+    activeDeadlineSeconds: 300 # 5m
+    inputs:
+      parameters:
+      - name: gitea-base-url
+      - name: repo-short
+      # workflow-url - the url to the Argo Workflow UI of this workflow run
+      - name: workflow-url
+        value: "https://argo.osoriano.com/workflows/{{workflow.namespace}}/{{workflow.name}}"
+      - name: event-type
+      - name: revision
+      - name: workflow-status
+    container:
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+      command:
+      - "/github-check"
+      args:
+      - "gitea-complete"
+      - "--gitea-base-url"
+      - "{{inputs.parameters.gitea-base-url}}"
+      - "--token-path"
+      - "gitea-access/token"
+      - "--repo-short"
+      - "{{inputs.parameters.repo-short}}"
+      - "--details-url"
+      - "{{inputs.parameters.workflow-url}}"
+      - "--event-type"
+      - "{{inputs.parameters.event-type}}"
+      - "--head-sha"
+      - "{{inputs.parameters.revision}}"
+      - "--workflow-status"
+      - "{{inputs.parameters.workflow-status}}"
+      volumeMounts:
+      - name: gitea-access
+        mountPath: /gitea-access
+    # Mount the bot user's token so we can update the git status
+    volumes:
+    - name: gitea-access
+      secret:
+        secretName: gitea-access
