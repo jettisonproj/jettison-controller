@@ -37,6 +37,7 @@ rules:
   - ""
   resourceNames:
   - github-key
+  - gitea-key
   - regcred
   - s3-access
   resources:
