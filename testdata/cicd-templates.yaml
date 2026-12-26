@@ -275,10 +275,10 @@ spec:
       - name: jettison-deploy-step-status
         valueFrom:
           path: /workspace/jettison-deploy-step-status.txt
-  # deploy-step-argocd
+  # deploy-step-argocd-github
   # Deploy an image revision to the resource in the specified
-  # argo cd config repo
-  - name: deploy-step-argocd
+  # argo cd config repo in GitHub
+  - name: deploy-step-argocd-github
     inputs:
       parameters:
       - name: deploy-repo
@@ -350,10 +350,72 @@ spec:
     synchronization:
       mutexes:
         - name: "{{inputs.parameters.deploy-repo}}/{{inputs.parameters.resource-path}}"
-  # deploy-step-create-pr
+  # deploy-step-argocd-gitea
+  # Deploy an image revision to the resource in the specified
+  # argo cd config repo in Gitea
+  - name: deploy-step-argocd-gitea
+    inputs:
+      parameters:
+      - name: deploy-repo
+      - name: deploy-revision
+      - name: resource-path
+      - name: image-repo
+      - name: build-revision
+      - name: dockerfile-dir
+      - name: image-registry
+        value: "ghcr.io/"
+      - name: argocd-app-namespace
+      - name: argocd-app-name
+    container:
+      image: "ghcr.io/jettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707"
+      command:
+      - "./deploy-step-argocd.sh"
+      args:
+      - "gitea"
+      - "--repo-url"
+      - "{{inputs.parameters.deploy-repo}}"
+      - "--repo-branch"
+      - "{{inputs.parameters.deploy-revision}}"
+      - "--gitea-base-url"
+      - "http://gitea.gitea:3000"
+      - "--config-path"
+      - "/gitea-key/config.json"
+      - "--resource-path"
+      - "{{inputs.parameters.resource-path}}"
+      - "--image-registry"
+      - "{{inputs.parameters.image-registry}}"
+      - "--image-repo-prefix"
+      - "{{inputs.parameters.image-repo}}"
+      - "--image-tag"
+      - "{{inputs.parameters.build-revision}}"
+      - "--image-repo-suffix"
+      - "{{inputs.parameters.dockerfile-dir}}"
+      - "--argocd-app-namespace"
+      - "{{inputs.parameters.argocd-app-namespace}}"
+      - "--argocd-app-name"
+      - "{{inputs.parameters.argocd-app-name}}"
+      - "--status-file"
+      - "/tmp/jettison-deploy-step-status.txt"
+      volumeMounts:
+      - name: gitea-key
+        mountPath: /gitea-key
+    # Mount the configuration so we can push to git.
+    volumes:
+    - name: gitea-key
+      secret:
+        secretName: gitea-key
+    outputs:
+      parameters:
+      - name: jettison-deploy-step-status
+        valueFrom:
+          path: /tmp/jettison-deploy-step-status.txt
+    synchronization:
+      mutexes:
+        - name: "{{inputs.parameters.deploy-repo}}/{{inputs.parameters.resource-path}}"
+  # deploy-step-create-github-pr
   # Create a GitHub PR after substituting the image tags in the specified
   # repo and files
-  - name: deploy-step-create-pr
+  - name: deploy-step-create-github-pr
     inputs:
       parameters:
       - name: target-repo
@@ -414,6 +476,62 @@ spec:
     - name: github-key
       secret:
         secretName: github-key
+    outputs:
+      parameters:
+      - name: jettison-created-pr-number
+        valueFrom:
+          path: /tmp/jettison-created-pr-number.txt
+  # deploy-step-create-gitea-pr
+  # Create a Gitea PR after substituting the image tags in the specified
+  # repo and files
+  - name: deploy-step-create-gitea-pr
+    inputs:
+      parameters:
+      - name: target-repo
+      - name: target-repo-short-name
+      - name: target-branch
+      - name: file-paths
+      - name: image-repo
+      - name: build-revision
+      - name: dockerfile-dir
+      - name: image-registry
+        value: "ghcr.io/"
+    container:
+      image: "ghcr.io/jettisonproj/deploy-steps/create-pr:7b2e5c50947bd142744b1165f1db5702b020ef40"
+      command:
+      - "./deploy-step-create-pr.sh"
+      args:
+      - "gitea"
+      - "--repo-url"
+      - "{{inputs.parameters.target-repo}}"
+      - "--repo-short-name"
+      - "{{inputs.parameters.target-repo-short-name}}"
+      - "--repo-branch"
+      - "{{inputs.parameters.target-branch}}"
+      - "--gitea-base-url"
+      - "http://gitea.gitea:3000"
+      - "--config-path"
+      - "/gitea-key/config.json"
+      - "--file-paths"
+      - "{{inputs.parameters.file-paths}}"
+      - "--image-registry"
+      - "{{inputs.parameters.image-registry}}"
+      - "--image-repo-prefix"
+      - "{{inputs.parameters.image-repo}}"
+      - "--image-tag"
+      - "{{inputs.parameters.build-revision}}"
+      - "--image-repo-suffix"
+      - "{{inputs.parameters.dockerfile-dir}}"
+      - "--created-pr-number-file"
+      - "/tmp/jettison-created-pr-number.txt"
+      volumeMounts:
+      - name: gitea-key
+        mountPath: /gitea-key
+    # Mount the configuration so we can push to git.
+    volumes:
+    - name: gitea-key
+      secret:
+        secretName: gitea-key
     outputs:
       parameters:
       - name: jettison-created-pr-number

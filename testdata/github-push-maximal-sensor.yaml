@@ -131,7 +131,7 @@ spec:
                       templateRef:
                         clusterScope: true
                         name: cicd-templates
-                        template: deploy-step-argocd
+                        template: deploy-step-argocd-github
                     - arguments:
                         parameters:
                         - name: deploy-repo
@@ -156,7 +156,7 @@ spec:
                       templateRef:
                         clusterScope: true
                         name: cicd-templates
-                        template: deploy-step-argocd
+                        template: deploy-step-argocd-github
                     - arguments:
                         parameters:
                         - name: deploy-repo
@@ -181,7 +181,7 @@ spec:
                       templateRef:
                         clusterScope: true
                         name: cicd-templates
-                        template: deploy-step-argocd
+                        template: deploy-step-argocd-github
                   inputs:
                     parameters:
                     - name: repo
