@@ -295,6 +295,7 @@ rules:
 - apiGroups:
   - ""
   resourceNames:
+  - gitea-key
   - github-key
   - regcred
   - s3-access
@@ -615,6 +616,8 @@ spec:
         volumeMounts:
         - mountPath: /github-key
           name: github-key
+        - mountPath: /gitea-key
+          name: gitea-key
         - mountPath: /argocd-jettisonproj-secret
           name: argocd-jettisonproj-secret
       serviceAccountName: jettison-controller-manager
@@ -623,6 +626,9 @@ spec:
       - name: github-key
         secret:
           secretName: github-key
+      - name: gitea-key
+        secret:
+          secretName: gitea-key
       - name: argocd-jettisonproj-secret
         secret:
           secretName: argocd-jettisonproj-secret
