@@ -295,6 +295,7 @@ rules:
 - apiGroups:
   - ""
   resourceNames:
+  - gitea-key
   - github-key
   - regcred
   - s3-access

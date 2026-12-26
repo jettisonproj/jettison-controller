@@ -117,7 +117,7 @@ type FlowReconciler struct {
 // Jettison copies the Flow secrets from the source namespace into each Flow namespace.
 // Create cannot be restricted by resourceNames
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=create
-// +kubebuilder:rbac:groups="",resources=secrets,resourceNames=github-key;regcred;s3-access,verbs=get;update;patch;delete
+// +kubebuilder:rbac:groups="",resources=secrets,resourceNames=github-key;gitea-key;regcred;s3-access,verbs=get;update;patch;delete
 
 // Jettison reads deployed resources to provide updated info to users
 // +kubebuilder:rbac:groups="",resources=namespaces;pods;pods/log,verbs=get;list;watch
