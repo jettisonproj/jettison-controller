@@ -48,6 +48,7 @@ import (
 	v1alpha1 "github.com/jettisonproj/jettison-controller/api/v1alpha1"
 	"github.com/jettisonproj/jettison-controller/internal/controller"
 	"github.com/jettisonproj/jettison-controller/internal/controller/ghsettings"
+	"github.com/jettisonproj/jettison-controller/internal/controller/giteasettings"
 	"github.com/jettisonproj/jettison-controller/internal/controller/secretbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/webserver"
 	"github.com/jettisonproj/jettison-controller/internal/workflowtemplates"
@@ -91,6 +92,7 @@ func main() {
 	var serverAddr string
 	var workflowMysqlAddr string
 	var githubKey string
+	var giteaKey string
 	var argocdKey string
 	var secureMetrics bool
 	var enableHTTP2 bool
@@ -101,6 +103,7 @@ func main() {
 	flag.StringVar(&serverAddr, "server-bind-address", ":2846", "The address the server endpoint binds to.")
 	flag.StringVar(&workflowMysqlAddr, "workflow-mysql-address", "/argo", "DSN (Data Source Name) of the workflow mysql database")
 	flag.StringVar(&githubKey, "github-key", "/github-key/private-key.pem", "Path to the GitHub App key")
+	flag.StringVar(&giteaKey, "gitea-key", "/gitea-key/config.json", "Path to the Gitea key config")
 	flag.StringVar(&argocdKey, "argocd-key", "/argocd-jettisonproj-secret/password", "Path to the ArgoCD key")
 	flag.BoolVar(&enableLeaderElection, "leader-elect", false,
 		"Enable leader election for controller manager. "+
@@ -235,6 +238,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	giteaClient, err := giteasettings.NewClientFromConfigFile(giteaKey)
+	if err != nil {
+		setupLog.Error(err, "unable to create Gitea client")
+		os.Exit(1)
+	}
+
 	// Load the Flow secrets at startup. The manager cache is not started
 	// yet, so the API reader is used to read directly from the API server
 	flowSecrets, err := secretbuilder.LoadFlowSecrets(context.Background(), mgr.GetAPIReader())
@@ -248,6 +257,7 @@ func main() {
 		Scheme:            mgr.GetScheme(),
 		GitHubTransport:   githubTransport,
 		GitHubClient:      githubClient,
+		GiteaClient:       giteaClient,
 		APIReader:         mgr.GetAPIReader(),
 		FlowSecrets:       flowSecrets,
 		SyncedNamespaces:  make(map[string]bool),
