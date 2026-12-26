@@ -18,15 +18,15 @@ const (
 	// GitHub App User Name of jettisonproj app
 	githubAppUserName = "jettisonproj[bot]"
 	// Deploy Step Image for GitHub Checks
-	deployStepsGitHubCheckImage = "ghcr.io/jettisonproj/deploy-steps/github-check:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+	deployStepsGitHubCheckImage = "ghcr.io/jettisonproj/deploy-steps/github-check:b4dd907ea4b5846b1c7fd3b54d1303a5caf067b6"
 	// Deploy Step Image for ArgoCD Config Update
-	deployStepsArgoCDImage = "ghcr.io/jettisonproj/deploy-steps/argocd:3616bd574601ba6f02982fe07021dce1be8ed3e1"
+	deployStepsArgoCDImage = "ghcr.io/jettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707"
 	// Deploy Step Image for Docker Build Diff Check
 	deployStepsDockerBuildDiffCheckImage = "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
 	// Deploy Step Image for Docker Build
 	deployStepsDockerBuildImage = "ghcr.io/jettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
 	// Deploy Step Image for GitHub PR Creation
-	deployStepsGitHubCreatePr = "ghcr.io/jettisonproj/deploy-steps/create-pr:fa1a6e60243f9090a31fd0d6f5ee1dcdea52a1d7"
+	deployStepsGitHubCreatePr = "ghcr.io/jettisonproj/deploy-steps/create-pr:7b2e5c50947bd142744b1165f1db5702b020ef40"
 )
 
 var (

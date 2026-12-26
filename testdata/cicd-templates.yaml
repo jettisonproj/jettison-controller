@@ -21,7 +21,7 @@ spec:
       - name: event-type
       - name: revision
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/github-check:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:b4dd907ea4b5846b1c7fd3b54d1303a5caf067b6"
       command:
       - "/github-check"
       args:
@@ -264,7 +264,7 @@ spec:
       - name: argocd-app-namespace
       - name: argocd-app-name
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/argocd:3616bd574601ba6f02982fe07021dce1be8ed3e1"
+      image: "ghcr.io/jettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707"
       command:
       - "./deploy-step-argocd.sh"
       args:
@@ -338,7 +338,7 @@ spec:
       - name: image-registry
         value: "ghcr.io/"
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/create-pr:fa1a6e60243f9090a31fd0d6f5ee1dcdea52a1d7"
+      image: "ghcr.io/jettisonproj/deploy-steps/create-pr:7b2e5c50947bd142744b1165f1db5702b020ef40"
       command:
       - "./deploy-step-create-pr.sh"
       args:
@@ -397,7 +397,7 @@ spec:
       - name: check-run-id
       - name: workflow-status
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/github-check:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:b4dd907ea4b5846b1c7fd3b54d1303a5caf067b6"
       command:
       - "/github-check"
       args:
