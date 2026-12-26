@@ -113,7 +113,7 @@ spec:
                           value: "rollouts-demo-dev"
                       templateRef:
                         name: cicd-templates
-                        template: deploy-step-argocd
+                        template: deploy-step-argocd-github
                         clusterScope: true
                       depends: docker-build-test-publish.Succeeded
                       when: "{{tasks.docker-build-test-publish.outputs.parameters.jettison-deploy-step-status}} != Skipped"
@@ -138,7 +138,7 @@ spec:
                           value: "rollouts-demo-staging"
                       templateRef:
                         name: cicd-templates
-                        template: deploy-step-argocd
+                        template: deploy-step-argocd-github
                         clusterScope: true
                       depends: docker-build-test-publish.Succeeded
                       when: "{{tasks.docker-build-test-publish.outputs.parameters.jettison-deploy-step-status}} != Skipped"
@@ -163,7 +163,7 @@ spec:
                           value: "rollouts-demo-prod"
                       templateRef:
                         name: cicd-templates
-                        template: deploy-step-argocd
+                        template: deploy-step-argocd-github
                         clusterScope: true
                       depends: deploy-to-staging.Succeeded
                       when: "{{tasks.deploy-to-staging.outputs.parameters.jettison-deploy-step-status}} != Skipped"

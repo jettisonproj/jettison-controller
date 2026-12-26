@@ -399,54 +399,111 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 
 			argocdAppName := appbuilder.GetAppName(repoName, step.RepoPath)
 
-			dagTask := workflowsv1.DAGTask{
-				Name: *step.StepName,
-				Arguments: workflowsv1.Arguments{
-					Parameters: []workflowsv1.Parameter{
-						{
-							Name:  "deploy-repo",
-							Value: workflowsv1.AnyStringPtr(step.RepoUrl),
+			for i := range flowTriggers {
+				switch trigger := flowTriggers[i].(type) {
+				case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
+					dagTask := workflowsv1.DAGTask{
+						Name: *step.StepName,
+						Arguments: workflowsv1.Arguments{
+							Parameters: []workflowsv1.Parameter{
+								{
+									Name:  "deploy-repo",
+									Value: workflowsv1.AnyStringPtr(step.RepoUrl),
+								},
+								{
+									Name:  "deploy-revision",
+									Value: workflowsv1.AnyStringPtr(*step.BaseRef),
+								},
+								{
+									Name:  "resource-path",
+									Value: workflowsv1.AnyStringPtr(step.RepoPath),
+								},
+								{
+									Name:  "image-repo",
+									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+								},
+								{
+									Name:  "build-revision",
+									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+								},
+								{
+									Name:  "dockerfile-dir",
+									Value: workflowsv1.AnyStringPtr(dockerfileDir),
+								},
+								{
+									Name: "argocd-app-namespace",
+									// The repo org and application namespace match
+									Value: workflowsv1.AnyStringPtr(repoOrg),
+								},
+								{
+									Name:  "argocd-app-name",
+									Value: workflowsv1.AnyStringPtr(argocdAppName),
+								},
+							},
 						},
-						{
-							Name:  "deploy-revision",
-							Value: workflowsv1.AnyStringPtr(*step.BaseRef),
+						TemplateRef: &workflowsv1.TemplateRef{
+							Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
+							Template:     workflowtemplates.ArgoCDGithubTemplate.Name,
+							ClusterScope: true,
 						},
-						{
-							Name:  "resource-path",
-							Value: workflowsv1.AnyStringPtr(step.RepoPath),
+						Depends: getDepends(step.DependsOn),
+						When:    getWhen(*step.StepName, stepsByName),
+					}
+					dagTasks = append(dagTasks, dagTask)
+				case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GiteaPushTrigger:
+					dagTask := workflowsv1.DAGTask{
+						Name: *step.StepName,
+						Arguments: workflowsv1.Arguments{
+							Parameters: []workflowsv1.Parameter{
+								{
+									Name:  "deploy-repo",
+									Value: workflowsv1.AnyStringPtr(step.RepoUrl),
+								},
+								{
+									Name:  "deploy-revision",
+									Value: workflowsv1.AnyStringPtr(*step.BaseRef),
+								},
+								{
+									Name:  "resource-path",
+									Value: workflowsv1.AnyStringPtr(step.RepoPath),
+								},
+								{
+									Name:  "image-repo",
+									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+								},
+								{
+									Name:  "build-revision",
+									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+								},
+								{
+									Name:  "dockerfile-dir",
+									Value: workflowsv1.AnyStringPtr(dockerfileDir),
+								},
+								{
+									Name: "argocd-app-namespace",
+									// The repo org and application namespace match
+									Value: workflowsv1.AnyStringPtr(repoOrg),
+								},
+								{
+									Name:  "argocd-app-name",
+									Value: workflowsv1.AnyStringPtr(argocdAppName),
+								},
+							},
 						},
-						{
-							Name:  "image-repo",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+						TemplateRef: &workflowsv1.TemplateRef{
+							Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
+							Template:     workflowtemplates.ArgoCDGiteaTemplate.Name,
+							ClusterScope: true,
 						},
-						{
-							Name:  "build-revision",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-						},
-						{
-							Name:  "dockerfile-dir",
-							Value: workflowsv1.AnyStringPtr(dockerfileDir),
-						},
-						{
-							Name: "argocd-app-namespace",
-							// The repo org and application namespace match
-							Value: workflowsv1.AnyStringPtr(repoOrg),
-						},
-						{
-							Name:  "argocd-app-name",
-							Value: workflowsv1.AnyStringPtr(argocdAppName),
-						},
-					},
-				},
-				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowtemplates.ArgoCDTemplate.Name,
-					ClusterScope: true,
-				},
-				Depends: getDepends(step.DependsOn),
-				When:    getWhen(*step.StepName, stepsByName),
+						Depends: getDepends(step.DependsOn),
+						When:    getWhen(*step.StepName, stepsByName),
+					}
+					dagTasks = append(dagTasks, dagTask)
+				default:
+					return nil, nil, "", fmt.Errorf("unknown trigger type for ArgoCDStep %s: %T", *step.StepName, trigger)
+				}
 			}
-			dagTasks = append(dagTasks, dagTask)
+
 		case *v1alpha1.GitHubCreatePrStep:
 			dockerfilePath, err := getDockerfilePathDependency(*step.StepName, stepsByName)
 			if err != nil {
@@ -459,49 +516,100 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 				return nil, nil, "", fmt.Errorf("error parsing create pr step repo url %s: %s", step.RepoUrl, err)
 			}
 
-			dagTask := workflowsv1.DAGTask{
-				Name: *step.StepName,
-				Arguments: workflowsv1.Arguments{
-					Parameters: []workflowsv1.Parameter{
-						{
-							Name:  "target-repo",
-							Value: workflowsv1.AnyStringPtr(step.RepoUrl),
+			for i := range flowTriggers {
+				switch trigger := flowTriggers[i].(type) {
+				case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
+					dagTask := workflowsv1.DAGTask{
+						Name: *step.StepName,
+						Arguments: workflowsv1.Arguments{
+							Parameters: []workflowsv1.Parameter{
+								{
+									Name:  "target-repo",
+									Value: workflowsv1.AnyStringPtr(step.RepoUrl),
+								},
+								{
+									Name:  "target-repo-short-name",
+									Value: workflowsv1.AnyStringPtr(fmt.Sprintf("%s/%s", repoOrg, repoName)),
+								},
+								{
+									Name:  "target-branch",
+									Value: workflowsv1.AnyStringPtr(*step.BaseRef),
+								},
+								{
+									Name:  "file-paths",
+									Value: workflowsv1.AnyStringPtr(strings.Join(step.FilePaths, " ")),
+								},
+								{
+									Name:  "image-repo",
+									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+								},
+								{
+									Name:  "build-revision",
+									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+								},
+								{
+									Name:  "dockerfile-dir",
+									Value: workflowsv1.AnyStringPtr(dockerfileDir),
+								},
+							},
 						},
-						{
-							Name:  "target-repo-short-name",
-							Value: workflowsv1.AnyStringPtr(fmt.Sprintf("%s/%s", repoOrg, repoName)),
+						TemplateRef: &workflowsv1.TemplateRef{
+							Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
+							Template:     workflowtemplates.GitHubCreatePrTemplate.Name,
+							ClusterScope: true,
 						},
-						{
-							Name:  "target-branch",
-							Value: workflowsv1.AnyStringPtr(*step.BaseRef),
+						Depends: getDepends(step.DependsOn),
+						When:    getWhen(*step.StepName, stepsByName),
+					}
+					dagTasks = append(dagTasks, dagTask)
+				case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GiteaPushTrigger:
+					dagTask := workflowsv1.DAGTask{
+						Name: *step.StepName,
+						Arguments: workflowsv1.Arguments{
+							Parameters: []workflowsv1.Parameter{
+								{
+									Name:  "target-repo",
+									Value: workflowsv1.AnyStringPtr(step.RepoUrl),
+								},
+								{
+									Name:  "target-repo-short-name",
+									Value: workflowsv1.AnyStringPtr(fmt.Sprintf("%s/%s", repoOrg, repoName)),
+								},
+								{
+									Name:  "target-branch",
+									Value: workflowsv1.AnyStringPtr(*step.BaseRef),
+								},
+								{
+									Name:  "file-paths",
+									Value: workflowsv1.AnyStringPtr(strings.Join(step.FilePaths, " ")),
+								},
+								{
+									Name:  "image-repo",
+									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+								},
+								{
+									Name:  "build-revision",
+									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+								},
+								{
+									Name:  "dockerfile-dir",
+									Value: workflowsv1.AnyStringPtr(dockerfileDir),
+								},
+							},
 						},
-						{
-							Name:  "file-paths",
-							Value: workflowsv1.AnyStringPtr(strings.Join(step.FilePaths, " ")),
+						TemplateRef: &workflowsv1.TemplateRef{
+							Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
+							Template:     workflowtemplates.GiteaCreatePrTemplate.Name,
+							ClusterScope: true,
 						},
-						{
-							Name:  "image-repo",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
-						},
-						{
-							Name:  "build-revision",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-						},
-						{
-							Name:  "dockerfile-dir",
-							Value: workflowsv1.AnyStringPtr(dockerfileDir),
-						},
-					},
-				},
-				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowtemplates.GitHubCreatePrTemplate.Name,
-					ClusterScope: true,
-				},
-				Depends: getDepends(step.DependsOn),
-				When:    getWhen(*step.StepName, stepsByName),
+						Depends: getDepends(step.DependsOn),
+						When:    getWhen(*step.StepName, stepsByName),
+					}
+					dagTasks = append(dagTasks, dagTask)
+				default:
+					return nil, nil, "", fmt.Errorf("unknown trigger type for GitHubCreatePrStep %s: %T", *step.StepName, trigger)
+				}
 			}
-			dagTasks = append(dagTasks, dagTask)
 		default:
 			return nil, nil, "", fmt.Errorf("unknown Flow step type: %T", step)
 		}

@@ -101,7 +101,7 @@ spec:
                     templateRef:
                       clusterScope: true
                       name: cicd-templates
-                      template: deploy-step-create-pr
+                      template: deploy-step-create-github-pr
                     when: '{{tasks.deploy-step-argocd-publish.outputs.parameters.jettison-deploy-step-status}}
                       != Skipped'
               arguments:

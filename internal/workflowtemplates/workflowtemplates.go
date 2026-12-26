@@ -513,11 +513,11 @@ var (
 		},
 	}
 
-	// deploy-step-argocd
+	// deploy-step-argocd-github
 	// Deploy an image revision to the resource in the specified
-	// argo cd config repo
-	ArgoCDTemplate = workflowsv1.Template{
-		Name: "deploy-step-argocd",
+	// argo cd config repo in GitHub
+	ArgoCDGithubTemplate = workflowsv1.Template{
+		Name: "deploy-step-argocd-github",
 		Inputs: workflowsv1.Inputs{
 			Parameters: []workflowsv1.Parameter{
 				// deploy-repo - the repo containing the argo configs
@@ -650,10 +650,128 @@ var (
 		},
 	}
 
-	// deploy-step-create-pr
-	// Create a PR in a specified repo after substituting the image tag
+	// deploy-step-argocd-gitea
+	// Deploy an image revision to the resource in the specified
+	// argo cd config repo in Gitea
+	ArgoCDGiteaTemplate = workflowsv1.Template{
+		Name: "deploy-step-argocd-gitea",
+		Inputs: workflowsv1.Inputs{
+			Parameters: []workflowsv1.Parameter{
+				// deploy-repo - the repo containing the argo configs
+				{
+					Name: "deploy-repo",
+				},
+				// deploy-revision - the deploy-repo revision to update
+				{
+					Name: "deploy-revision",
+				},
+				// resource-path - the path containing the resources to update
+				{
+					Name: "resource-path",
+				},
+				// image-repo - the target image repo prefix which will be updated in the argo configs
+				{
+					Name: "image-repo",
+				},
+				// build-revision - the target build revision used to update the argo configs
+				{
+					Name: "build-revision",
+				},
+				// dockerfile-dir - the target image repo suffix which will be updated in the argo configs
+				{
+					Name: "dockerfile-dir",
+				},
+				// image-registry - the image registry used for updating images
+				{
+					Name:  "image-registry",
+					Value: workflowsv1.AnyStringPtr(imageRegistry),
+				},
+				// argocd-app-namespace - the ArgoCD application namespace
+				{
+					Name: "argocd-app-namespace",
+				},
+				// argocd-app-name - the ArgoCD application name
+				{
+					Name: "argocd-app-name",
+				},
+			},
+		},
+		Container: &corev1.Container{
+			Image: deployStepsArgoCDImage,
+			Command: []string{
+				"./deploy-step-argocd.sh",
+			},
+			Args: []string{
+				"gitea",
+				"--repo-url",
+				"{{inputs.parameters.deploy-repo}}",
+				"--repo-branch",
+				"{{inputs.parameters.deploy-revision}}",
+				"--gitea-base-url",
+				"http://gitea.gitea:3000",
+				"--config-path",
+				"/gitea-key/config.json",
+				"--resource-path",
+				"{{inputs.parameters.resource-path}}",
+				"--image-registry",
+				"{{inputs.parameters.image-registry}}",
+				"--image-repo-prefix",
+				"{{inputs.parameters.image-repo}}",
+				"--image-tag",
+				"{{inputs.parameters.build-revision}}",
+				"--image-repo-suffix",
+				"{{inputs.parameters.dockerfile-dir}}",
+				"--argocd-app-namespace",
+				"{{inputs.parameters.argocd-app-namespace}}",
+				"--argocd-app-name",
+				"{{inputs.parameters.argocd-app-name}}",
+				"--status-file",
+				"/tmp/jettison-deploy-step-status.txt",
+			},
+			VolumeMounts: []corev1.VolumeMount{
+				{
+					// Mount the configuration so we can push to Gitea
+					Name:      "gitea-key",
+					MountPath: "/gitea-key",
+				},
+			},
+		},
+		Volumes: []corev1.Volume{
+			// Mount the configuration so we can push to Gitea
+			{
+				Name: "gitea-key",
+				Secret: &corev1.SecretVolumeSource{
+					SecretName: "gitea-key",
+				},
+			},
+		},
+		// export the jettison-deploy-step-status to distinguish a "Skipped" update
+		// which can cause further steps to be skipped
+		// it can be accessed under the object: {tasks.<task-name>.outputs.parameters.jettison-deploy-step-status}}
+		Outputs: workflowsv1.Outputs{
+			Parameters: []workflowsv1.Parameter{
+				{
+					Name: "jettison-deploy-step-status",
+					ValueFrom: &workflowsv1.ValueFrom{
+						Path: "/tmp/jettison-deploy-step-status.txt",
+					},
+				},
+			},
+		},
+		Synchronization: &workflowsv1.Synchronization{
+			Mutexes: []*workflowsv1.Mutex{
+				{
+					// todo may need to include namespace
+					Name: "{{inputs.parameters.deploy-repo}}/{{inputs.parameters.resource-path}}",
+				},
+			},
+		},
+	}
+
+	// deploy-step-create-github-pr
+	// Create a PR in a specified GitHub repo after substituting the image tag
 	GitHubCreatePrTemplate = workflowsv1.Template{
-		Name: "deploy-step-create-pr",
+		Name: "deploy-step-create-github-pr",
 		Inputs: workflowsv1.Inputs{
 			Parameters: []workflowsv1.Parameter{
 				// target-repo - the repo containing the files to update
@@ -741,6 +859,97 @@ var (
 				Name: "github-key",
 				Secret: &corev1.SecretVolumeSource{
 					SecretName: "github-key",
+				},
+			},
+		},
+		// export the jettison-created-pr-number to link to the created PR
+		// it can be accessed under the object: {tasks.<task-name>.outputs.parameters.jettison-created-pr-number}}
+		Outputs: workflowsv1.Outputs{
+			Parameters: []workflowsv1.Parameter{
+				{
+					Name: "jettison-created-pr-number",
+					ValueFrom: &workflowsv1.ValueFrom{
+						Path: "/tmp/jettison-created-pr-number.txt",
+					},
+				},
+			},
+		},
+	}
+
+	// deploy-step-create-gitea-pr
+	// Create a PR in a specified Gitea repo after substituting the image tag
+	GiteaCreatePrTemplate = workflowsv1.Template{
+		Name: "deploy-step-create-gitea-pr",
+		Inputs: workflowsv1.Inputs{
+			Parameters: []workflowsv1.Parameter{
+				// target-repo - the repo containing the files to update
+				{
+					Name: "target-repo",
+				},
+				// target-repo-short-name - the repo short name. e.g. <repo-org>/<repo-name>
+				{
+					Name: "target-repo-short-name",
+				},
+				// target-branch - the target-repo branch to update
+				{
+					Name: "target-branch",
+				},
+				// file-paths - the file paths to substitute the image tags in
+				{
+					Name: "file-paths",
+				},
+				// image-repo - the image repo prefix which will be updated in the files
+				{
+					Name: "image-repo",
+				},
+				// build-revision - the build revision which will be updated in the files. e.g. image tag
+				{
+					Name: "build-revision",
+				},
+				// dockerfile-dir - the image repo suffix which will be updated in the files
+				{
+					Name: "dockerfile-dir",
+				},
+				// image-registry - the image registry used for updating images
+				{
+					Name:  "image-registry",
+					Value: workflowsv1.AnyStringPtr(imageRegistry),
+				},
+			},
+		},
+		Container: &corev1.Container{
+			Image: deployStepsGitHubCreatePr,
+			Command: []string{
+				"./deploy-step-create-pr.sh",
+			},
+			Args: []string{
+				"gitea",
+				"--repo-url", "{{inputs.parameters.target-repo}}",
+				"--repo-short-name", "{{inputs.parameters.target-repo-short-name}}",
+				"--repo-branch", "{{inputs.parameters.target-branch}}",
+				"--gitea-base-url", "http://gitea.gitea:3000",
+				"--config-path", "/gitea-key/config.json",
+				"--file-paths", "{{inputs.parameters.file-paths}}",
+				"--image-registry", "{{inputs.parameters.image-registry}}",
+				"--image-repo-prefix", "{{inputs.parameters.image-repo}}",
+				"--image-tag", "{{inputs.parameters.build-revision}}",
+				"--image-repo-suffix", "{{inputs.parameters.dockerfile-dir}}",
+				"--created-pr-number-file", "/tmp/jettison-created-pr-number.txt",
+			},
+			VolumeMounts: []corev1.VolumeMount{
+				{
+					// Mount the configuration so we can push to Gitea
+					Name:      "gitea-key",
+					MountPath: "/gitea-key",
+				},
+			},
+		},
+		Volumes: []corev1.Volume{
+			// Mount the configuration so we can push to Gitea
+			{
+				Name: "gitea-key",
+				Secret: &corev1.SecretVolumeSource{
+					SecretName: "gitea-key",
 				},
 			},
 		},
@@ -914,8 +1123,10 @@ var (
 				GiteaStatusStartTemplate,
 				DockerBuildTestTemplate,
 				DockerBuildTestPublishTemplate,
-				ArgoCDTemplate,
+				ArgoCDGithubTemplate,
+				ArgoCDGiteaTemplate,
 				GitHubCreatePrTemplate,
+				GiteaCreatePrTemplate,
 				GitHubCheckCompleteTemplate,
 				GiteaCheckCompleteTemplate,
 			},
