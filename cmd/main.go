@@ -253,6 +253,7 @@ func main() {
 		SyncedNamespaces:  make(map[string]bool),
 		SyncedProjects:    make(map[string]bool),
 		SyncedGithubRepos: make(map[string]map[string]bool),
+		SyncedGiteaRepos:  make(map[string]map[string]bool),
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "Flow")
 		os.Exit(1)
