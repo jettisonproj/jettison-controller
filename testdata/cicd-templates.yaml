@@ -461,3 +461,43 @@ spec:
     - name: github-key
       secret:
         secretName: github-key
+  # deploy-step-gitea-status-complete
+  # Completes a Gitea commit status for the specified commit.
+  - name: deploy-step-gitea-status-complete
+    activeDeadlineSeconds: 300 # 5m
+    inputs:
+      parameters:
+      - name: repo-short
+      # workflow-url - the url to the Argo Workflow UI of this workflow run
+      - name: workflow-url
+        value: "http://argo.localhost/workflows/{{workflow.namespace}}/{{workflow.name}}"
+      - name: event-type
+      - name: revision
+      - name: workflow-status
+    container:
+      image: "ghcr.io/jettisonproj/deploy-steps/github-check:b4dd907ea4b5846b1c7fd3b54d1303a5caf067b6"
+      command:
+      - "/github-check"
+      args:
+      - "gitea-complete"
+      - "--gitea-base-url"
+      - "http://gitea.gitea:3000"
+      - "--config-path"
+      - "/gitea-key/config.json"
+      - "--repo-short"
+      - "{{inputs.parameters.repo-short}}"
+      - "--details-url"
+      - "{{inputs.parameters.workflow-url}}"
+      - "--event-type"
+      - "{{inputs.parameters.event-type}}"
+      - "--head-sha"
+      - "{{inputs.parameters.revision}}"
+      - "--workflow-status"
+      - "{{inputs.parameters.workflow-status}}"
+      volumeMounts:
+      - name: gitea-key
+        mountPath: /gitea-key
+    volumes:
+    - name: gitea-key
+      secret:
+        secretName: gitea-key
