@@ -8,7 +8,7 @@ import (
 	"github.com/jettisonproj/jettison-controller/internal/gitutil"
 )
 
-func TestGetRepoOrgName(t *testing.T) {
+func TestGetGithubRepoOrgName(t *testing.T) {
 	testCases := []struct {
 		name             string
 		repoUrl          string
@@ -16,13 +16,13 @@ func TestGetRepoOrgName(t *testing.T) {
 		expectedRepoName string
 	}{
 		{
-			"TestGetRepoOrgNameWithSuffix",
+			"TestGetGithubRepoOrgNameWithSuffix",
 			"https://github.com/jettisonproj/jettison-controller.git",
 			"jettisonproj",
 			"jettison-controller",
 		},
 		{
-			"TestGetRepoOrgNameWithoutSuffix",
+			"TestGetGithubRepoOrgNameWithoutSuffix",
 			"https://github.com/jettisonproj/jettison-controller",
 			"jettisonproj",
 			"jettison-controller",
@@ -31,7 +31,7 @@ func TestGetRepoOrgName(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			repoOrg, repoName, err := gitutil.GetRepoOrgName(tc.repoUrl)
+			repoOrg, repoName, err := gitutil.GetGithubRepoOrgName(tc.repoUrl)
 			require.Nilf(t, err, "error getting repo org name")
 			require.Equalf(t, tc.expectedRepoOrg, repoOrg, "unexpected repo org")
 			require.Equalf(t, tc.expectedRepoName, repoName, "unexpected repo name")

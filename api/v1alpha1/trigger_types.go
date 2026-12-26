@@ -24,6 +24,10 @@ type BaseTriggerFields struct {
 	TriggerName string `json:"triggerName"`
 	// The type of trigger for the flow
 	TriggerSource string `json:"triggerSource"`
+	// The url of the repo.
+	// GitHub example: https://github.com/jettisonproj/rollouts-demo.git
+	// Gitea example: http://gitea.gitea:3000/jettisonproj/rollouts-demo.git
+	RepoUrl string `json:"repoUrl"`
 }
 
 func (t BaseTriggerFields) GetTriggerName() string {
@@ -34,11 +38,13 @@ func (t BaseTriggerFields) GetTriggerSource() string {
 	return t.TriggerSource
 }
 
+func (t BaseTriggerFields) GetRepoUrl() string {
+	return t.RepoUrl
+}
+
 type GitHubPullRequestTrigger struct {
 	BaseTriggerFields
 
-	// The url of the GitHub repo. For example: https://github.com/jettisonproj/rollouts-demo.git
-	RepoUrl string `json:"repoUrl"`
 	// Optional list of GitHub pull request event types that will trigger the PR workflow.
 	// See https://docs.github.com/en/webhooks/webhook-events-and-payloads#pull_request
 	// Defaults to [opened, reopened, synchronize]
@@ -49,8 +55,6 @@ type GitHubPullRequestTrigger struct {
 type GitHubPushTrigger struct {
 	BaseTriggerFields
 
-	// The url of the GitHub repo. For example: https://github.com/jettisonproj/rollouts-demo.git
-	RepoUrl string `json:"repoUrl"`
 	// Optional base ref for the push event. This is typically the default
 	// branch name such as "main" or "master"
 	// Defaults to "main"
@@ -61,8 +65,6 @@ type GitHubPushTrigger struct {
 type GiteaPullRequestTrigger struct {
 	BaseTriggerFields
 
-	// The url of the Gitea repo. For example: todo
-	RepoUrl string `json:"repoUrl"`
 	// Optional list of Gitea pull request event types that will trigger the PR workflow.
 	// These are the "action" values of the Gitea pull_request webhook
 	// Defaults to [opened, reopened, synchronized]. This is slightly different from the GitHub default
@@ -73,8 +75,6 @@ type GiteaPullRequestTrigger struct {
 type GiteaPushTrigger struct {
 	BaseTriggerFields
 
-	// The url of Gitea repo. For example: todo
-	RepoUrl string `json:"repoUrl"`
 	// Optional base ref for the push event. This is typically the default
 	// branch name such as "main" or "master"
 	// Defaults to "main"
