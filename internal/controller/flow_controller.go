@@ -40,6 +40,7 @@ import (
 	"github.com/jettisonproj/jettison-controller/internal/controller/eventbusbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/controller/eventsourcebuilder"
 	"github.com/jettisonproj/jettison-controller/internal/controller/ghsettings"
+	"github.com/jettisonproj/jettison-controller/internal/controller/giteasettings"
 	"github.com/jettisonproj/jettison-controller/internal/controller/pvcbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/controller/rbacbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/controller/secretbuilder"
@@ -57,6 +58,7 @@ type FlowReconciler struct {
 	Scheme          *runtime.Scheme
 	GitHubTransport *ghinstallation.AppsTransport
 	GitHubClient    *github.Client
+	GiteaClient     *giteasettings.Client
 
 	// APIReader reads directly from the API server. It is used for secrets,
 	// so the controller does not need to cache all secrets in the cluster
