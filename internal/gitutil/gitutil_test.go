@@ -39,12 +39,15 @@ func TestGetGithubRepoOrgName(t *testing.T) {
 	}
 }
 
-func TestGetSourceRepoGlob(t *testing.T) {
-	sourceRepoGlob := gitutil.GetSourceRepoGlob("jettisonproj")
+func TestGetSourceRepoGlobs(t *testing.T) {
+	sourceRepoGlobs := gitutil.GetSourceRepoGlobs("jettisonproj")
 	require.Equalf(
 		t,
-		"https://github.com/jettisonproj/*",
-		sourceRepoGlob,
-		"unexpected source repo glob",
+		[]string{
+			"https://github.com/jettisonproj/*",
+			"http://gitea.gitea:3000/jettisonproj/*",
+		},
+		sourceRepoGlobs,
+		"unexpected source repo globs",
 	)
 }

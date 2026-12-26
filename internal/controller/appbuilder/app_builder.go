@@ -55,7 +55,7 @@ func BuildArgoApps(flowSteps []v1alpha1base.BaseStep) ([]*cdv1.AppProject, []*cd
 			if !projectNames[repoOrg] {
 				projectNames[repoOrg] = true
 
-				sourceRepoGlob := gitutil.GetSourceRepoGlob(repoOrg)
+				sourceRepoGlobs := gitutil.GetSourceRepoGlobs(repoOrg)
 
 				project := &cdv1.AppProject{
 					TypeMeta: projectTypeMeta,
@@ -63,7 +63,7 @@ func BuildArgoApps(flowSteps []v1alpha1base.BaseStep) ([]*cdv1.AppProject, []*cd
 					Name:      repoOrg,
 					Namespace: argocdNamespace,
 					Spec: cdv1.AppProjectSpec{
-						SourceRepos: []string{sourceRepoGlob},
+						SourceRepos: sourceRepoGlobs,
 						Destinations: []cdv1.ApplicationDestination{
 							{
 								Server: destinationServer,
