@@ -43,6 +43,14 @@ func TestBuildSensor(t *testing.T) {
 			"github-create-pr.yaml",
 			"github-create-pr-sensor.yaml",
 		},
+		{
+			"gitea-pr-minimal.yaml",
+			"gitea-pr-minimal-sensor.yaml",
+		},
+		{
+			"gitea-push-minimal.yaml",
+			"gitea-push-minimal-sensor.yaml",
+		},
 	}
 
 	for _, tc := range testCases {
