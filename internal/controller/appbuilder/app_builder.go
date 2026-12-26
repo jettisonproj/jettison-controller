@@ -47,7 +47,7 @@ func BuildArgoApps(flowSteps []v1alpha1base.BaseStep) ([]*cdv1.AppProject, []*cd
 	for _, flowStep := range flowSteps {
 		switch step := flowStep.(type) {
 		case *v1alpha1.ArgoCDStep:
-			repoOrg, repoName, err := gitutil.GetGithubRepoOrgName(step.RepoUrl)
+			repoOrg, repoName, err := gitutil.GetRepoOrgName(step.RepoUrl)
 			if err != nil {
 				return nil, nil, err
 			}

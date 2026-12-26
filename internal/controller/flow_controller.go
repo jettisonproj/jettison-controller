@@ -766,7 +766,7 @@ func (r *FlowReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	for _, flowTrigger := range flowTriggers {
 		switch trigger := flowTrigger.(type) {
 		case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
-			githubRepoOrg, githubRepoName, err := gitutil.GetGithubRepoOrgName(trigger.GetRepoUrl())
+			githubRepoOrg, githubRepoName, err := gitutil.GetRepoOrgName(trigger.GetRepoUrl())
 			if err != nil {
 				reconcilerlog.Error(err, "failed to get github repo name for EventSource", "flow", flow)
 				condition := metav1.Condition{

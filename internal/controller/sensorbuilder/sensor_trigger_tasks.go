@@ -324,7 +324,7 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 			}
 			dockerfileDir := getDockerfileDir(dockerfilePath)
 
-			repoOrg, repoName, err := gitutil.GetGithubRepoOrgName(step.RepoUrl)
+			repoOrg, repoName, err := gitutil.GetRepoOrgName(step.RepoUrl)
 			if err != nil {
 				return nil, nil, "", fmt.Errorf("error parsing argocd step repo url %s: %s", step.RepoUrl, err)
 			}
@@ -386,7 +386,7 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 			}
 			dockerfileDir := getDockerfileDir(dockerfilePath)
 
-			repoOrg, repoName, err := gitutil.GetGithubRepoOrgName(step.RepoUrl)
+			repoOrg, repoName, err := gitutil.GetRepoOrgName(step.RepoUrl)
 			if err != nil {
 				return nil, nil, "", fmt.Errorf("error parsing create pr step repo url %s: %s", step.RepoUrl, err)
 			}

@@ -11,15 +11,18 @@ const (
 	gitSuffix    = ".git"
 )
 
-func GetGithubRepoOrgName(repoUrl string) (string, string, error) {
+func GetRepoOrgName(repoUrl string) (string, string, error) {
 
 	// Accept repoUrls with and without the git suffix
 	repoUrl = strings.TrimSuffix(repoUrl, gitSuffix)
 
-	// Currently, only GitHub urls are supported
+	// Currently, only GitHub and Gitea urls are supported
 	repoPath, found := strings.CutPrefix(repoUrl, githubPrefix)
 	if !found {
-		return "", "", fmt.Errorf("invalid repoUrl prefix: %s", repoUrl)
+		repoPath, found = strings.CutPrefix(repoUrl, giteaPrefix)
+		if !found {
+			return "", "", fmt.Errorf("invalid repoUrl prefix: %s", repoUrl)
+		}
 	}
 
 	repoUrlParts := strings.Split(repoPath, "/")
