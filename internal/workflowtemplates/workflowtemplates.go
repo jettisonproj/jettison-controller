@@ -834,6 +834,76 @@ var (
 		},
 	}
 
+	// deploy-step-gitea-status-complete
+	// Completes a Gitea commit status for the specified commit.
+	GiteaCheckCompleteTemplate = workflowsv1.Template{
+		Name:                  "deploy-step-gitea-status-complete",
+		ActiveDeadlineSeconds: &activeDeadlineSeconds5m, // 5m
+		Inputs: workflowsv1.Inputs{
+			Parameters: []workflowsv1.Parameter{
+				// repo-short - repo in the format <org-name>/<repo-name>
+				{
+					Name: "repo-short",
+				},
+				// workflow-url - the url to the Argo Workflow UI of this workflow run
+				{
+					Name:  "workflow-url",
+					Value: workflowsv1.AnyStringPtr("http://argo.localhost/workflows/{{workflow.namespace}}/{{workflow.name}}"),
+				},
+				// event-type - a short description of the event type (e.g. PR or Commit)
+				{
+					Name: "event-type",
+				},
+				// revision - the commit sha of the Gitea commit status to complete
+				{
+					Name: "revision",
+				},
+				// workflow-status - status that will be used to complete the Gitea commit status
+				{
+					Name: "workflow-status",
+				},
+			},
+		},
+		Container: &corev1.Container{
+			Image: deployStepsGitHubCheckImage,
+			Command: []string{
+				"/github-check",
+			},
+			Args: []string{
+
+				"gitea-complete",
+				"--gitea-base-url",
+				"http://gitea.gitea:3000",
+				"--config-path",
+				"/gitea-key/config.json",
+				"--repo-short",
+				"{{inputs.parameters.repo-short}}",
+				"--details-url",
+				"{{inputs.parameters.workflow-url}}",
+				"--event-type",
+				"{{inputs.parameters.event-type}}",
+				"--head-sha",
+				"{{inputs.parameters.revision}}",
+				"--workflow-status",
+				"{{inputs.parameters.workflow-status}}",
+			},
+			VolumeMounts: []corev1.VolumeMount{
+				{
+					Name:      "gitea-key",
+					MountPath: "/gitea-key",
+				},
+			},
+		},
+		Volumes: []corev1.Volume{
+			{
+				Name: "gitea-key",
+				Secret: &corev1.SecretVolumeSource{
+					SecretName: "gitea-key",
+				},
+			},
+		},
+	}
+
 	CICDTemplate = workflowsv1.ClusterWorkflowTemplate{
 		Kind:       workflows.ClusterWorkflowTemplateKind,
 		APIVersion: workflows.APIVersion,
@@ -847,6 +917,7 @@ var (
 				ArgoCDTemplate,
 				GitHubCreatePrTemplate,
 				GitHubCheckCompleteTemplate,
+				GiteaCheckCompleteTemplate,
 			},
 		},
 	}
