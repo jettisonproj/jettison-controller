@@ -1,0 +1,31 @@
+#
+# Gitea PR flow for jettisonproj/rollouts-demo
+#
+apiVersion: workflows.jettisonproj.io/v1alpha1
+kind: Flow
+metadata:
+  name: gitea-pr
+spec:
+  activeDeadlineSeconds: 800
+  triggers:
+  - triggerSource: GiteaPullRequest
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo.git"
+    pullRequestEvents: ["opened"]
+  steps:
+  - stepSource: DockerBuildTest
+    dockerfilePath: subdir/Dockerfile
+    dockerContextDir: "subdir"
+    volumeMounts:
+    - name: volume-mount-1
+      mountPath: /volume-mount-path-1
+    volumes:
+    - name: volume-1
+      secret:
+        secretName: volume-secret-1
+    artifacts:
+    - key: playwright-report.tar.gz
+      path: /playwright-report.tar.gz
+      optional: true
+    - key: test-results.tar.gz
+      path: /test-results.tar.gz
+      optional: true

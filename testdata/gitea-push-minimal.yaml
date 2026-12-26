@@ -1,0 +1,40 @@
+#
+# Gitea push flow for jettisonproj/rollouts-demo
+#
+apiVersion: workflows.jettisonproj.io/v1alpha1
+kind: Flow
+metadata:
+  name: gitea-push
+spec:
+  # activeDeadlineSeconds: 3600 # Defaults to 3600 (1h) for push build
+  triggers:
+  - triggerName: gitea-push
+    triggerSource: GiteaPush
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo.git"
+    # baseRef: "main" # Defaults to main
+  steps:
+  - stepName: docker-build-test-publish
+    stepSource: DockerBuildTestPublish
+    # dockerfilePath: Dockerfile # Defaults to Dockerfile
+    # dockerContextDir: "" # Defaults to "" (root)
+  - stepName: deploy-to-dev
+    stepSource: ArgoCD
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git"
+    repoPath: "dev"
+    # baseRef: "main" # Defaults to main
+    dependsOn:
+    - docker-build-test-publish
+  - stepName: deploy-to-staging
+    stepSource: ArgoCD
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git"
+    repoPath: "staging"
+    # baseRef: "main" # Defaults to main
+    dependsOn:
+      - docker-build-test-publish
+  - stepName: deploy-to-prod
+    stepSource: ArgoCD
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git"
+    repoPath: "prod"
+    # baseRef: "main" # Defaults to main
+    dependsOn:
+      - deploy-to-staging

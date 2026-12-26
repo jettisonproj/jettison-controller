@@ -1,0 +1,17 @@
+#
+# Gitea PR flow for jettisonproj/rollouts-demo
+#
+apiVersion: workflows.jettisonproj.io/v1alpha1
+kind: Flow
+metadata:
+  name: gitea-pr
+spec:
+  # activeDeadlineSeconds: 900 # Defaults to 900 (15m) for pr build
+  triggers:
+  - triggerSource: GiteaPullRequest
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo.git"
+    # pullRequestEvents: [] # Defaults to opened, reopened, synchronized
+  steps:
+  - stepSource: DockerBuildTest
+    # dockerfilePath: Dockerfile # Defaults to Dockerfile
+    # dockerContextDir: "" # Defaults to "" (root)

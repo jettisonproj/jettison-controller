@@ -1,0 +1,28 @@
+#
+# Gitea push flow for jettisonproj/deploy-steps
+#
+apiVersion: workflows.jettisonproj.io/v1alpha1
+kind: Flow
+metadata:
+  name: deploy-steps-gitea-push
+spec:
+  # activeDeadlineSeconds: 3600 # Defaults to 3600 (1h) for push build
+  triggers:
+  - triggerName: gitea-push
+    triggerSource: GiteaPush
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/deploy-steps.git"
+    # baseRef: "main" # Defaults to main
+  steps:
+  - stepName: deploy-step-argocd-publish
+    stepSource: DockerBuildTestPublish
+    dockerContextDir: "argocd" # Defaults to "" (root)
+    # dockerfilePath: Dockerfile # Defaults to <dockerContextDir>/Dockerfile
+  - stepName: deploy-step-argocd-bump
+    stepSource: GitHubCreatePR
+    repoUrl: "http://gitea.gitea:3000/jettisonproj/jettison-controller.git"
+    # baseRef: "main" # Defaults to main
+    filePaths:
+    - "p1"
+    - "p2"
+    dependsOn:
+    - deploy-step-argocd-publish

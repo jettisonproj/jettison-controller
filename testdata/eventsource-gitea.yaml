@@ -1,0 +1,55 @@
+# Gitea webhook deliveries are compatible with GitHub, so this uses the github event source type
+apiVersion: argoproj.io/v1alpha1
+kind: EventSource
+metadata:
+  namespace: argo-events
+  name: gitea
+spec:
+  service:
+    ports:
+      - name: ghwebhook
+        port: 12000
+        targetPort: 12000
+  github:
+    ghwebhook:
+      repositories:
+        - owner: jettisonproj
+          names:
+            - rollouts-demo
+      # Gitea will send events to following port and endpoint
+      webhook:
+        # endpoint to listen to events on
+        endpoint: /push
+        # port to run internal HTTP server on
+        port: "12000"
+        # HTTP request method to allow. In this case, only POST requests are accepted
+        method: POST
+        # url the event-source will use to register at Gitea.
+        # This url must be reachable from inside the cluster.
+        # The name for the service is in `<event-source-name>-eventsource-svc` format.
+        url: http://gitea-eventsource-svc.argo-events.svc.cluster.local
+      # type of events to listen to.
+      # following listens to everything, hence *
+      # You can find more info on https://developer.github.com/v3/activity/events/types/
+      events:
+        - "*"
+
+      # apiToken is not set, to avoid configuring the webhooks on GitHub.
+      # The Gitea webhook management API is not compatible with GitHub, so
+      # the controller configures the webhooks instead
+
+      # webhookSecret refers to K8s secret that stores the gitea hook secret
+      # +optional
+      webhookSecret:
+        # Name of the K8s secret that contains the hook secret
+        name: gitea-key
+        # Key within the K8s secret whose corresponding value (must be base64 encoded) is hook secret
+        key: webhookSecret
+
+      # type of the connection between event-source and Gitea.
+      # You should set it to false to avoid man-in-the-middle and other attacks.
+      insecure: false
+      # Determines if notifications are sent when the webhook is triggered
+      active: true
+      # The media type used to serialize the payloads
+      contentType: json

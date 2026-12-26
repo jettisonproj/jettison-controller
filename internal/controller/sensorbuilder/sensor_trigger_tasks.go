@@ -104,7 +104,7 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 			}
 
 			initialDAGTask := workflowsv1.DAGTask{
-				Name: "gitea-check-start",
+				Name: "gitea-status-start",
 				Arguments: workflowsv1.Arguments{
 					Parameters: []workflowsv1.Parameter{
 						{

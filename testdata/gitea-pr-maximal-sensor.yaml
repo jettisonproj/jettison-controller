@@ -1,0 +1,288 @@
+#
+# Gitea PR event workflow for jettisonproj/rollouts-demo
+#
+# It uses the following parameters:
+# - repo - the url to the gitea repo
+# - revision - the revision to check out for the repo
+# - repo-short - the "org/name" portion of the gitea repo url
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: gitea-pr
+spec:
+  dependencies:
+    - name: gitea-event-dep
+      eventSourceName: gitea
+      eventName: ghwebhook
+      filters:
+        data:
+          # Gitea sends GitHub-compatible headers. Type of event that triggered the delivery: [pull_request, push, issues, label, ...]
+          # https://docs.github.com/en/developers/webhooks-and-events/webhook-events-and-payloads
+          - path: headers.X-Github-Event
+            type: string
+            value:
+              - pull_request
+          - path: body.action
+            type: string
+            value:
+              - opened
+          - path: body.pull_request.state
+            type: string
+            value:
+              - open
+          - path: body.repository.clone_url
+            type: string
+            value:
+              - http://gitea.gitea:3000/jettisonproj/rollouts-demo.git
+  triggers:
+    - template:
+        name: flow-trigger
+        k8s:
+          source:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Workflow
+              metadata:
+                generateName: gitea-pr-
+              spec:
+                templates:
+                - name: main
+                  inputs:
+                    parameters:
+                    - name: repo
+                    - name: revision
+                    - name: repo-short
+                    - name: revision-ref
+                    - name: revision-title
+                    - name: revision-author
+                    - name: base-revision
+                    - name: base-revision-ref
+                    - name: revision-number
+                  dag:
+                    tasks:
+                    - name: gitea-status-start
+                      arguments:
+                        parameters:
+                        - name: repo-short
+                          value: '{{inputs.parameters.repo-short}}'
+                        - name: event-type
+                          value: PR
+                        - name: revision
+                          value: '{{inputs.parameters.revision}}'
+                      templateRef:
+                        clusterScope: true
+                        name: cicd-templates
+                        template: deploy-step-gitea-status-start
+                    - name: DockerBuildTest
+                      arguments:
+                        parameters:
+                        - name: repo
+                          value: '{{inputs.parameters.repo}}'
+                        - name: revision
+                          value: '{{inputs.parameters.revision}}'
+                        - name: dockerfile-path
+                          value: subdir/Dockerfile
+                        - name: docker-context-dir
+                          value: subdir
+                        - name: revision-ref
+                          value: '{{inputs.parameters.revision-ref}}'
+                        - name: base-revision
+                          value: '{{inputs.parameters.base-revision}}'
+                        - name: base-revision-ref
+                          value: '{{inputs.parameters.base-revision-ref}}'
+                        - name: num-artifacts
+                          value: '2'
+                      template: docker-build-test0
+                - name: docker-build-test0
+                  inputs:
+                    parameters:
+                    - name: repo
+                    - name: revision
+                    - name: dockerfile-path
+                    - name: docker-context-dir
+                    - name: revision-ref
+                    - name: base-revision
+                    - name: base-revision-ref
+                    - name: num-artifacts
+                  containerSet:
+                    containers:
+                    - command:
+                      - "./docker-build-diff-check-pr.sh"
+                      args:
+                      - "{{inputs.parameters.repo}}"
+                      - "/workspace"
+                      - "{{inputs.parameters.revision}}"
+                      - "{{inputs.parameters.revision-ref}}"
+                      - "{{inputs.parameters.base-revision}}"
+                      - "{{inputs.parameters.base-revision-ref}}"
+                      - "{{inputs.parameters.dockerfile-path}}"
+                      - "{{inputs.parameters.docker-context-dir}}"
+                      - "/workspace/jettison-deploy-step-status.txt"
+                      - /repo
+                      name: "docker-build-diff-check-pr"
+                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
+                      volumeMounts:
+                      - mountPath: /volume-mount-path-1
+                        name: volume-mount-1
+                    - command:
+                      - /home/user/docker-build
+                      args:
+                      - pr
+                      - --clone-path
+                      - /workspace
+                      - --dockerfile
+                      - '{{inputs.parameters.dockerfile-path}}'
+                      - --docker-context-dir
+                      - '{{inputs.parameters.docker-context-dir}}'
+                      - --status-file
+                      - /workspace/jettison-deploy-step-status.txt
+                      - --artifacts-dir
+                      - /artifacts
+                      - --num-artifacts
+                      - '{{inputs.parameters.num-artifacts}}'
+                      # Rootless BuildKit depends on the security context. See:
+                      # https://github.com/moby/buildkit/blob/master/examples/kubernetes/job.rootless.yaml
+                      securityContext:
+                        # Needs Kubernetes >= 1.19
+                        seccompProfile:
+                          type: Unconfined
+                        # Needs Kubernetes >= 1.30
+                        appArmorProfile:
+                          type: Unconfined
+                        # To change UID/GID, you need to rebuild the image
+                        runAsUser: 1000
+                        runAsGroup: 1000
+                      name: "main"
+                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+                      dependencies:
+                      - docker-build-diff-check-pr
+                      volumeMounts:
+                      - mountPath: /home/user/.local/share
+                        name: buildkit-cache
+                    volumeMounts:
+                    - mountPath: /workspace
+                      name: docker-build-pr-workspace
+                    - mountPath: /artifacts
+                      name: docker-build-pr-artifacts
+                  volumes:
+                  - name: docker-build-pr-workspace
+                    emptyDir: {}
+                  - name: docker-build-pr-artifacts
+                    emptyDir: {}
+                  - name: buildkit-cache
+                    persistentVolumeClaim:
+                      claimName: buildkit-cache-pvc
+                  - name: volume-1
+                    secret:
+                      secretName: volume-secret-1
+                  outputs:
+                    parameters:
+                    - name: jettison-deploy-step-status
+                      valueFrom:
+                        path: /workspace/jettison-deploy-step-status.txt
+                    artifacts:
+                    - name: artifact0
+                      path: /artifacts/playwright-report.tar.gz
+                      s3:
+                        key: "workflow-artifacts/{{workflow.name}}/{{pod.name}}/playwright-report.tar.gz"
+                      optional: true
+                    - name: artifact1
+                      path: /artifacts/test-results.tar.gz
+                      s3:
+                        key: "workflow-artifacts/{{workflow.name}}/{{pod.name}}/test-results.tar.gz"
+                      optional: true
+                entrypoint: main
+                arguments:
+                  parameters:
+                  - name: repo
+                  - name: revision
+                  - name: repo-short
+                  - name: revision-ref
+                  - name: revision-title
+                  - name: revision-author
+                  - name: base-revision
+                  - name: base-revision-ref
+                  - name: revision-number
+                serviceAccountName: deploy-step-executor
+                activeDeadlineSeconds: 800
+                hooks:
+                  exit:
+                    arguments:
+                      parameters:
+                      - name: repo-short
+                        value: '{{workflow.parameters.repo-short}}'
+                      - name: event-type
+                        value: PR
+                      - name: revision
+                        value: '{{workflow.parameters.revision}}'
+                      - name: workflow-status
+                        value: '{{workflow.status}}'
+                    templateRef:
+                      clusterScope: true
+                      name: cicd-templates
+                      template: deploy-step-gitea-status-complete
+          operation: create
+          parameters:
+            # Parameter 0: Set the repo url in the workflow
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.head.repo.clone_url
+              dest: spec.arguments.parameters.0.value
+            # Parameter 1: Set the revision to check out
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.head.sha
+              dest: spec.arguments.parameters.1.value
+            # Parameter 2: Set the repo full_name in the workflow
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.head.repo.full_name
+              dest: spec.arguments.parameters.2.value
+            # Parameter 3: Set the revision-ref
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.head.ref
+              dest: spec.arguments.parameters.3.value
+            # Parameter 4: Set the revision-title
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.title
+              dest: spec.arguments.parameters.4.value
+            # Parameter 5: Set the revision-author
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.user.login
+              dest: spec.arguments.parameters.5.value
+            # Parameter 6: Set the base-revision
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.base.sha
+              dest: spec.arguments.parameters.6.value
+            # Parameter 7: Set the base-revision-ref
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.base.ref
+              dest: spec.arguments.parameters.7.value
+            # Parameter 8: Set the revision-number
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.number
+              dest: spec.arguments.parameters.8.value
+            # Append pull request number and short sha to dynamically assign workflow name <rollouts-demo-pr-21500-2c065a>
+            - src:
+                dependencyName: gitea-event-dep
+                dataTemplate: "{{ .Input.body.pull_request.number }}-{{ .Input.body.pull_request.head.sha | substr 0 7 }}-"
+              dest: metadata.generateName
+              operation: append
+  template:
+    serviceAccountName: operate-workflow-sa
+    container:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+
+
+

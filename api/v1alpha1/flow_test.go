@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	v1alpha1 "github.com/jettisonproj/jettison-controller/api/v1alpha1"
+	v1alpha1base "github.com/jettisonproj/jettison-controller/api/v1alpha1/base"
 	"github.com/jettisonproj/jettison-controller/internal/testutil"
 )
 
@@ -17,6 +18,9 @@ const (
 func TestFlowPR(t *testing.T) {
 	testCases := []struct {
 		flowFilePath                  string
+		expectedFlowName              string
+		expectedTriggerSource         string
+		expectedRepoUrl               string
 		expectedActiveDeadlineSeconds int64
 		expectedPullRequestEvents     []string
 		expectedDockerfilePath        string
@@ -27,6 +31,9 @@ func TestFlowPR(t *testing.T) {
 		{
 			// For the minimal yaml, defaults are expected
 			"github-pr-minimal.yaml",
+			"github-pr",
+			"GitHubPullRequest",
+			"https://github.com/jettisonproj/rollouts-demo.git",
 			900,
 			[]string{"opened", "reopened", "synchronize"},
 			"Dockerfile",
@@ -37,6 +44,35 @@ func TestFlowPR(t *testing.T) {
 		{
 			// For the maximal yaml, overrides are expected
 			"github-pr-maximal.yaml",
+			"github-pr",
+			"GitHubPullRequest",
+			"https://github.com/jettisonproj/rollouts-demo.git",
+			800,
+			[]string{"opened"},
+			"subdir/Dockerfile",
+			"subdir",
+			1,
+			1,
+		},
+		{
+			// For the minimal yaml, defaults are expected
+			"gitea-pr-minimal.yaml",
+			"gitea-pr",
+			"GiteaPullRequest",
+			"http://gitea.gitea:3000/jettisonproj/rollouts-demo.git",
+			900,
+			[]string{"opened", "reopened", "synchronized"},
+			"Dockerfile",
+			"",
+			0,
+			0,
+		},
+		{
+			// For the maximal yaml, overrides are expected
+			"gitea-pr-maximal.yaml",
+			"gitea-pr",
+			"GiteaPullRequest",
+			"http://gitea.gitea:3000/jettisonproj/rollouts-demo.git",
 			800,
 			[]string{"opened"},
 			"subdir/Dockerfile",
@@ -58,18 +94,16 @@ func TestFlowPR(t *testing.T) {
 
 			require.Equal(t, "workflows.jettisonproj.io/v1alpha1", flow.TypeMeta.APIVersion)
 			require.Equal(t, "Flow", flow.TypeMeta.Kind)
-			require.Equal(t, "github-pr", flow.ObjectMeta.Name)
+			require.Equal(t, tc.expectedFlowName, flow.ObjectMeta.Name)
 
 			require.Equal(t, tc.expectedActiveDeadlineSeconds, *flow.Spec.ActiveDeadlineSeconds)
 
 			require.Len(t, flowTriggers, 1)
 			flowTrigger := flowTriggers[0]
-			require.Equal(t, "GitHubPullRequest", flowTrigger.GetTriggerSource())
+			require.Equal(t, tc.expectedTriggerSource, flowTrigger.GetTriggerSource())
 
-			prTrigger, ok := flowTrigger.(*v1alpha1.GitHubPullRequestTrigger)
-			require.Truef(t, ok, "failed to parse type as *GitHubPullRequestTrigger: %T", flowTrigger)
-			require.Equal(t, "https://github.com/jettisonproj/rollouts-demo.git", prTrigger.RepoUrl)
-			require.Equal(t, tc.expectedPullRequestEvents, prTrigger.PullRequestEvents)
+			require.Equal(t, tc.expectedRepoUrl, flowTrigger.GetRepoUrl())
+			require.Equal(t, tc.expectedPullRequestEvents, getPullRequestEvents(t, flowTrigger))
 
 			require.Len(t, flowSteps, 1)
 			flowStep := flowSteps[0]
@@ -89,6 +123,10 @@ func TestFlowPR(t *testing.T) {
 func TestFlowPush(t *testing.T) {
 	testCases := []struct {
 		flowFilePath                  string
+		expectedFlowName              string
+		expectedTriggerSource         string
+		expectedRepoUrl               string
+		expectedDeployRepoUrl         string
 		expectedActiveDeadlineSeconds int64
 		expectedBaseRef               string
 		expectedDockerfilePath        string
@@ -99,6 +137,10 @@ func TestFlowPush(t *testing.T) {
 		{
 			// For the minimal yaml, defaults are expected
 			"github-push-minimal.yaml",
+			"github-push",
+			"GitHubPush",
+			"https://github.com/jettisonproj/rollouts-demo.git",
+			"https://github.com/jettisonproj/rollouts-demo-argo-configs.git",
 			3600,
 			"main",
 			"Dockerfile",
@@ -109,6 +151,38 @@ func TestFlowPush(t *testing.T) {
 		{
 			// For the maximal yaml, overrides are expected
 			"github-push-maximal.yaml",
+			"github-push",
+			"GitHubPush",
+			"https://github.com/jettisonproj/rollouts-demo.git",
+			"https://github.com/jettisonproj/rollouts-demo-argo-configs.git",
+			7200,
+			"master",
+			"subdir/Dockerfile",
+			"subdir",
+			1,
+			1,
+		},
+		{
+			// For the minimal yaml, defaults are expected
+			"gitea-push-minimal.yaml",
+			"gitea-push",
+			"GiteaPush",
+			"http://gitea.gitea:3000/jettisonproj/rollouts-demo.git",
+			"http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git",
+			3600,
+			"main",
+			"Dockerfile",
+			"",
+			0,
+			0,
+		},
+		{
+			// For the maximal yaml, overrides are expected
+			"gitea-push-maximal.yaml",
+			"gitea-push",
+			"GiteaPush",
+			"http://gitea.gitea:3000/jettisonproj/rollouts-demo.git",
+			"http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git",
 			7200,
 			"master",
 			"subdir/Dockerfile",
@@ -130,19 +204,17 @@ func TestFlowPush(t *testing.T) {
 
 			require.Equal(t, "workflows.jettisonproj.io/v1alpha1", flow.TypeMeta.APIVersion)
 			require.Equal(t, "Flow", flow.TypeMeta.Kind)
-			require.Equal(t, "github-push", flow.ObjectMeta.Name)
+			require.Equal(t, tc.expectedFlowName, flow.ObjectMeta.Name)
 
 			require.Equal(t, tc.expectedActiveDeadlineSeconds, *flow.Spec.ActiveDeadlineSeconds)
 
 			require.Len(t, flowTriggers, 1)
 			flowTrigger := flowTriggers[0]
-			require.Equal(t, "github-push", flowTrigger.GetTriggerName())
-			require.Equal(t, "GitHubPush", flowTrigger.GetTriggerSource())
+			require.Equal(t, tc.expectedFlowName, flowTrigger.GetTriggerName())
+			require.Equal(t, tc.expectedTriggerSource, flowTrigger.GetTriggerSource())
 
-			pushTrigger, ok := flowTrigger.(*v1alpha1.GitHubPushTrigger)
-			require.Truef(t, ok, "failed to parse type as *GitHubPushTrigger: %T", flowTrigger)
-			require.Equal(t, "https://github.com/jettisonproj/rollouts-demo.git", pushTrigger.RepoUrl)
-			require.Equal(t, tc.expectedBaseRef, *pushTrigger.BaseRef)
+			require.Equal(t, tc.expectedRepoUrl, flowTrigger.GetRepoUrl())
+			require.Equal(t, tc.expectedBaseRef, getPushBaseRef(t, flowTrigger))
 
 			require.Len(t, flowSteps, 4)
 
@@ -165,7 +237,7 @@ func TestFlowPush(t *testing.T) {
 
 			devStep, ok := flowSteps[1].(*v1alpha1.ArgoCDStep)
 			require.Truef(t, ok, "failed to parse step 1 as *ArgoCDStep: %T", flowSteps[1])
-			require.Equal(t, "https://github.com/jettisonproj/rollouts-demo-argo-configs.git", devStep.RepoUrl)
+			require.Equal(t, tc.expectedDeployRepoUrl, devStep.RepoUrl)
 			require.Equal(t, "dev", devStep.RepoPath)
 			require.Equal(t, tc.expectedBaseRef, *devStep.BaseRef)
 
@@ -176,7 +248,7 @@ func TestFlowPush(t *testing.T) {
 
 			stagingStep, ok := flowSteps[2].(*v1alpha1.ArgoCDStep)
 			require.Truef(t, ok, "failed to parse step 2 as *ArgoCDStep: %T", flowSteps[2])
-			require.Equal(t, "https://github.com/jettisonproj/rollouts-demo-argo-configs.git", stagingStep.RepoUrl)
+			require.Equal(t, tc.expectedDeployRepoUrl, stagingStep.RepoUrl)
 			require.Equal(t, "staging", stagingStep.RepoPath)
 			require.Equal(t, tc.expectedBaseRef, *stagingStep.BaseRef)
 
@@ -187,7 +259,7 @@ func TestFlowPush(t *testing.T) {
 
 			prodStep, ok := flowSteps[3].(*v1alpha1.ArgoCDStep)
 			require.Truef(t, ok, "failed to parse step 3 as *ArgoCDStep: %T", flowSteps[3])
-			require.Equal(t, "https://github.com/jettisonproj/rollouts-demo-argo-configs.git", prodStep.RepoUrl)
+			require.Equal(t, tc.expectedDeployRepoUrl, prodStep.RepoUrl)
 			require.Equal(t, "prod", prodStep.RepoPath)
 			require.Equal(t, tc.expectedBaseRef, *prodStep.BaseRef)
 		})
@@ -195,61 +267,116 @@ func TestFlowPush(t *testing.T) {
 }
 
 func TestFlowCreatePR(t *testing.T) {
-	flowFilePath := "github-create-pr.yaml"
-	var expectedActiveDeadlineSeconds int64 = 3600
-	expectedBaseRef := "main"
-	expectedDockerfilePath := "argocd/Dockerfile"
-	expectedDockerfileContextDir := "argocd"
-	expectedVolumesLen := 0
-	expectedVolumeMountsLen := 0
+	testCases := []struct {
+		flowFilePath          string
+		expectedFlowName      string
+		expectedTriggerName   string
+		expectedTriggerSource string
+		expectedRepoUrl       string
+		expectedTargetRepoUrl string
+	}{
+		{
+			"github-create-pr.yaml",
+			"deploy-steps-github-push",
+			"github-push",
+			"GitHubPush",
+			"https://github.com/jettisonproj/deploy-steps.git",
+			"https://github.com/jettisonproj/jettison-controller.git",
+		},
+		{
+			"gitea-create-pr.yaml",
+			"deploy-steps-gitea-push",
+			"gitea-push",
+			"GiteaPush",
+			"http://gitea.gitea:3000/jettisonproj/deploy-steps.git",
+			"http://gitea.gitea:3000/jettisonproj/jettison-controller.git",
+		},
+	}
 
-	yamlFilePath := fmt.Sprintf("%s/%s", testdataDir, flowFilePath)
-	flow, err := testutil.ParseYaml[v1alpha1.Flow](yamlFilePath)
-	require.Nilf(t, err, "failed to parse flow: %s", flowFilePath)
+	for _, tc := range testCases {
+		t.Run(tc.flowFilePath, func(t *testing.T) {
+			var expectedActiveDeadlineSeconds int64 = 3600
+			expectedBaseRef := "main"
+			expectedDockerfilePath := "argocd/Dockerfile"
+			expectedDockerfileContextDir := "argocd"
+			expectedVolumesLen := 0
+			expectedVolumeMountsLen := 0
 
-	flowTriggers, flowSteps, err := flow.PreProcessFlow()
-	require.Nil(t, err, "failed to process flow")
+			yamlFilePath := fmt.Sprintf("%s/%s", testdataDir, tc.flowFilePath)
+			flow, err := testutil.ParseYaml[v1alpha1.Flow](yamlFilePath)
+			require.Nilf(t, err, "failed to parse flow: %s", tc.flowFilePath)
 
-	require.Equal(t, "workflows.jettisonproj.io/v1alpha1", flow.TypeMeta.APIVersion)
-	require.Equal(t, "Flow", flow.TypeMeta.Kind)
-	require.Equal(t, "deploy-steps-github-push", flow.ObjectMeta.Name)
+			flowTriggers, flowSteps, err := flow.PreProcessFlow()
+			require.Nil(t, err, "failed to process flow")
 
-	require.Equal(t, expectedActiveDeadlineSeconds, *flow.Spec.ActiveDeadlineSeconds)
+			require.Equal(t, "workflows.jettisonproj.io/v1alpha1", flow.TypeMeta.APIVersion)
+			require.Equal(t, "Flow", flow.TypeMeta.Kind)
+			require.Equal(t, tc.expectedFlowName, flow.ObjectMeta.Name)
 
-	require.Len(t, flowTriggers, 1)
-	flowTrigger := flowTriggers[0]
-	require.Equal(t, "github-push", flowTrigger.GetTriggerName())
-	require.Equal(t, "GitHubPush", flowTrigger.GetTriggerSource())
+			require.Equal(t, expectedActiveDeadlineSeconds, *flow.Spec.ActiveDeadlineSeconds)
 
-	pushTrigger, ok := flowTrigger.(*v1alpha1.GitHubPushTrigger)
-	require.Truef(t, ok, "failed to parse type as *GitHubPushTrigger: %T", flowTrigger)
-	require.Equal(t, "https://github.com/jettisonproj/deploy-steps.git", pushTrigger.RepoUrl)
-	require.Equal(t, expectedBaseRef, *pushTrigger.BaseRef)
+			require.Len(t, flowTriggers, 1)
+			flowTrigger := flowTriggers[0]
+			require.Equal(t, tc.expectedTriggerName, flowTrigger.GetTriggerName())
+			require.Equal(t, tc.expectedTriggerSource, flowTrigger.GetTriggerSource())
 
-	require.Len(t, flowSteps, 2)
+			require.Equal(t, tc.expectedRepoUrl, flowTrigger.GetRepoUrl())
+			require.Equal(t, expectedBaseRef, getPushBaseRef(t, flowTrigger))
 
-	// Step 0 - Publish
-	require.Equal(t, "deploy-step-argocd-publish", flowSteps[0].GetStepName())
-	require.Equal(t, "DockerBuildTestPublish", flowSteps[0].GetStepSource())
-	require.Empty(t, flowSteps[0].GetDependsOn())
+			require.Len(t, flowSteps, 2)
 
-	buildStep, ok := flowSteps[0].(*v1alpha1.DockerBuildTestPublishStep)
-	require.Truef(t, ok, "failed to parse step 0 as *DockerBuildTestPublishStep: %T", flowSteps[0])
-	require.Equal(t, expectedDockerfilePath, *buildStep.DockerfilePath)
-	require.Equal(t, expectedDockerfileContextDir, *buildStep.DockerContextDir)
-	require.Equal(t, expectedVolumesLen, len(buildStep.Volumes))
-	require.Equal(t, expectedVolumeMountsLen, len(buildStep.VolumeMounts))
+			// Step 0 - Publish
+			require.Equal(t, "deploy-step-argocd-publish", flowSteps[0].GetStepName())
+			require.Equal(t, "DockerBuildTestPublish", flowSteps[0].GetStepSource())
+			require.Empty(t, flowSteps[0].GetDependsOn())
 
-	// Step 1 - Create PR
-	require.Equal(t, "deploy-step-argocd-bump", flowSteps[1].GetStepName())
-	require.Equal(t, "GitHubCreatePR", flowSteps[1].GetStepSource())
-	require.Equal(t, []string{"deploy-step-argocd-publish"}, flowSteps[1].GetDependsOn())
+			buildStep, ok := flowSteps[0].(*v1alpha1.DockerBuildTestPublishStep)
+			require.Truef(t, ok, "failed to parse step 0 as *DockerBuildTestPublishStep: %T", flowSteps[0])
+			require.Equal(t, expectedDockerfilePath, *buildStep.DockerfilePath)
+			require.Equal(t, expectedDockerfileContextDir, *buildStep.DockerContextDir)
+			require.Equal(t, expectedVolumesLen, len(buildStep.Volumes))
+			require.Equal(t, expectedVolumeMountsLen, len(buildStep.VolumeMounts))
 
-	createPrStep, ok := flowSteps[1].(*v1alpha1.GitHubCreatePrStep)
-	require.Truef(t, ok, "failed to parse step 1 as *ArgoCDStep: %T", flowSteps[1])
-	require.Equal(t, "https://github.com/jettisonproj/jettison-controller.git", createPrStep.RepoUrl)
-	require.Len(t, createPrStep.FilePaths, 2)
-	require.Equal(t, "p1", createPrStep.FilePaths[0])
-	require.Equal(t, "p2", createPrStep.FilePaths[1])
-	require.Equal(t, expectedBaseRef, *createPrStep.BaseRef)
+			// Step 1 - Create PR
+			require.Equal(t, "deploy-step-argocd-bump", flowSteps[1].GetStepName())
+			require.Equal(t, "GitHubCreatePR", flowSteps[1].GetStepSource())
+			require.Equal(t, []string{"deploy-step-argocd-publish"}, flowSteps[1].GetDependsOn())
+
+			createPrStep, ok := flowSteps[1].(*v1alpha1.GitHubCreatePrStep)
+			require.Truef(t, ok, "failed to parse step 1 as *ArgoCDStep: %T", flowSteps[1])
+			require.Equal(t, tc.expectedTargetRepoUrl, createPrStep.RepoUrl)
+			require.Len(t, createPrStep.FilePaths, 2)
+			require.Equal(t, "p1", createPrStep.FilePaths[0])
+			require.Equal(t, "p2", createPrStep.FilePaths[1])
+			require.Equal(t, expectedBaseRef, *createPrStep.BaseRef)
+		})
+	}
+}
+
+// Get the events for a PR trigger, failing if it is not parsed as a PR trigger type
+func getPullRequestEvents(t *testing.T, flowTrigger v1alpha1base.BaseTrigger) []string {
+	t.Helper()
+	switch trigger := flowTrigger.(type) {
+	case *v1alpha1.GitHubPullRequestTrigger:
+		return trigger.PullRequestEvents
+	case *v1alpha1.GiteaPullRequestTrigger:
+		return trigger.PullRequestEvents
+	default:
+		require.Failf(t, "unexpected trigger type", "failed to parse type as PR trigger: %T", flowTrigger)
+		return nil
+	}
+}
+
+// Get the base ref for a push trigger, failing if it is not parsed as a push trigger type
+func getPushBaseRef(t *testing.T, flowTrigger v1alpha1base.BaseTrigger) string {
+	t.Helper()
+	switch trigger := flowTrigger.(type) {
+	case *v1alpha1.GitHubPushTrigger:
+		return *trigger.BaseRef
+	case *v1alpha1.GiteaPushTrigger:
+		return *trigger.BaseRef
+	default:
+		require.Failf(t, "unexpected trigger type", "failed to parse type as push trigger: %T", flowTrigger)
+		return ""
+	}
 }

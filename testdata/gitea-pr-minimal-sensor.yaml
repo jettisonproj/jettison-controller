@@ -1,0 +1,192 @@
+#
+# Gitea PR event workflow for jettisonproj/rollouts-demo
+#
+# It uses the following parameters:
+# - repo - the url to the gitea repo
+# - revision - the revision to check out for the repo
+# - repo-short - the "org/name" portion of the gitea repo url
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: gitea-pr
+spec:
+  dependencies:
+    - name: gitea-event-dep
+      eventSourceName: gitea
+      eventName: ghwebhook
+      filters:
+        data:
+          # Gitea sends GitHub-compatible headers. Type of event that triggered the delivery: [pull_request, push, issues, label, ...]
+          # https://docs.github.com/en/developers/webhooks-and-events/webhook-events-and-payloads
+          - path: headers.X-Github-Event
+            type: string
+            value:
+              - pull_request
+          - path: body.action
+            type: string
+            value:
+              - opened
+              - reopened
+              - synchronized
+          - path: body.pull_request.state
+            type: string
+            value:
+              - open
+          - path: body.repository.clone_url
+            type: string
+            value:
+              - http://gitea.gitea:3000/jettisonproj/rollouts-demo.git
+  triggers:
+    - template:
+        name: flow-trigger
+        k8s:
+          source:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Workflow
+              metadata:
+                generateName: gitea-pr-
+              spec:
+                templates:
+                - name: main
+                  inputs:
+                    parameters:
+                    - name: repo
+                    - name: revision
+                    - name: repo-short
+                    - name: revision-ref
+                    - name: revision-title
+                    - name: revision-author
+                    - name: base-revision
+                    - name: base-revision-ref
+                    - name: revision-number
+                  dag:
+                    tasks:
+                    - name: gitea-status-start
+                      arguments:
+                        parameters:
+                        - name: repo-short
+                          value: "{{inputs.parameters.repo-short}}"
+                        - name: event-type
+                          value: "PR"
+                        - name: revision
+                          value: "{{inputs.parameters.revision}}"
+                      templateRef:
+                        name: cicd-templates
+                        template: deploy-step-gitea-status-start
+                        clusterScope: true
+                    - name: DockerBuildTest
+                      arguments:
+                        parameters:
+                        - name: repo
+                          value: "{{inputs.parameters.repo}}"
+                        - name: revision
+                          value: "{{inputs.parameters.revision}}"
+                        - name: dockerfile-path
+                          value: "Dockerfile"
+                        - name: docker-context-dir
+                          value: ""
+                        - name: revision-ref
+                          value: "{{inputs.parameters.revision-ref}}"
+                        - name: base-revision
+                          value: "{{inputs.parameters.base-revision}}"
+                        - name: base-revision-ref
+                          value: "{{inputs.parameters.base-revision-ref}}"
+                        - name: num-artifacts
+                          value: "0"
+                      templateRef:
+                        name: cicd-templates
+                        template: docker-build-test
+                        clusterScope: true
+                entrypoint: main
+                arguments:
+                  parameters:
+                  - name: repo
+                  - name: revision
+                  - name: repo-short
+                  - name: revision-ref
+                  - name: revision-title
+                  - name: revision-author
+                  - name: base-revision
+                  - name: base-revision-ref
+                  - name: revision-number
+                serviceAccountName: "deploy-step-executor"
+                activeDeadlineSeconds: 900 # 15m for pr build
+                hooks:
+                  exit: # Exit handler
+                    arguments:
+                      parameters:
+                      - name: repo-short
+                        value: "{{workflow.parameters.repo-short}}"
+                      - name: event-type
+                        value: "PR"
+                      - name: revision
+                        value: "{{workflow.parameters.revision}}"
+                      - name: workflow-status
+                        value: "{{workflow.status}}"
+                    templateRef:
+                      name: cicd-templates
+                      template: deploy-step-gitea-status-complete
+                      clusterScope: true
+          operation: create
+          parameters:
+            # Parameter 0: Set the repo url in the workflow
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.head.repo.clone_url
+              dest: spec.arguments.parameters.0.value
+            # Parameter 1: Set the revision to check out
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.head.sha
+              dest: spec.arguments.parameters.1.value
+            # Parameter 2: Set the repo full_name in the workflow
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.head.repo.full_name
+              dest: spec.arguments.parameters.2.value
+            # Parameter 3: Set the revision-ref
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.head.ref
+              dest: spec.arguments.parameters.3.value
+            # Parameter 4: Set the revision-title
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.title
+              dest: spec.arguments.parameters.4.value
+            # Parameter 5: Set the revision-author
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.user.login
+              dest: spec.arguments.parameters.5.value
+            # Parameter 6: Set the base-revision
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.base.sha
+              dest: spec.arguments.parameters.6.value
+            # Parameter 7: Set the base-revision-ref
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.base.ref
+              dest: spec.arguments.parameters.7.value
+            # Parameter 8: Set the revision-number
+            - src:
+                dependencyName: gitea-event-dep
+                dataKey: body.pull_request.number
+              dest: spec.arguments.parameters.8.value
+            # Append pull request number and short sha to dynamically assign workflow name <rollouts-demo-pr-21500-2c065a>
+            - src:
+                dependencyName: gitea-event-dep
+                dataTemplate: "{{ .Input.body.pull_request.number }}-{{ .Input.body.pull_request.head.sha | substr 0 7 }}-"
+              dest: metadata.generateName
+              operation: append
+  template:
+    serviceAccountName: operate-workflow-sa
+    container:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi

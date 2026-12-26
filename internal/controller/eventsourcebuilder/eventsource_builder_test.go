@@ -24,3 +24,13 @@ func TestBuildGithubEventSource(t *testing.T) {
 
 	require.Equal(t, expectedEventSource, eventSource)
 }
+
+func TestBuildGiteaEventSource(t *testing.T) {
+	eventSourcePath := fmt.Sprintf("%s/%s", testdataDir, "eventsource-gitea.yaml")
+	expectedEventSource, err := testutil.ParseYaml[eventsv1.EventSource](eventSourcePath)
+	require.Nilf(t, err, "failed to parse event source: %s", eventSourcePath)
+
+	eventSource := eventsourcebuilder.BuildGiteaEventSource("jettisonproj", "rollouts-demo")
+
+	require.Equal(t, expectedEventSource, eventSource)
+}
