@@ -66,6 +66,9 @@ const (
 	podRoleStable      = "stable"
 	podRoleCanary      = "canary"
 	stablePodDelay     = 15 * time.Second
+
+	// The default image registry used for pushing images. For docker hub, set to blank
+	defaultImageRegistry = "ghcr.io/"
 )
 
 var (
@@ -94,6 +97,7 @@ func main() {
 	var githubKey string
 	var giteaKey string
 	var argocdKey string
+	var imageRegistry string
 	var dockerBuildArgs []string
 	var secureMetrics bool
 	var enableHTTP2 bool
@@ -106,6 +110,7 @@ func main() {
 	flag.StringVar(&githubKey, "github-key", "/github-key/private-key.pem", "Path to the GitHub App key")
 	flag.StringVar(&giteaKey, "gitea-key", "/gitea-key/config.json", "Path to the Gitea key config")
 	flag.StringVar(&argocdKey, "argocd-key", "/argocd-jettisonproj-secret/password", "Path to the ArgoCD key")
+	flag.StringVar(&imageRegistry, "image-registry", defaultImageRegistry, "Image registry to use")
 	flag.Func("docker-build-arg", "Optional docker build arg in the form KEY=VALUE passed to every build. Can be repeated", func(dockerBuildArg string) error {
 		dockerBuildArgs = append(dockerBuildArgs, dockerBuildArg)
 		return nil
@@ -124,6 +129,32 @@ func main() {
 	flag.Parse()
 
 	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&opts)))
+
+	// Apply image registry to the workflow templates
+	imageRegistryParameter := workflowsv1.Parameter{
+		Name:  "image-registry",
+		Value: workflowsv1.AnyStringPtr(imageRegistry),
+	}
+	appendWorkflowTemplateParameter(
+		imageRegistryParameter,
+		&workflowtemplates.DockerBuildTestPublishTemplate.Inputs.Parameters,
+	)
+	appendWorkflowTemplateParameter(
+		imageRegistryParameter,
+		&workflowtemplates.ArgoCDGithubTemplate.Inputs.Parameters,
+	)
+	appendWorkflowTemplateParameter(
+		imageRegistryParameter,
+		&workflowtemplates.ArgoCDGiteaTemplate.Inputs.Parameters,
+	)
+	appendWorkflowTemplateParameter(
+		imageRegistryParameter,
+		&workflowtemplates.GitHubCreatePrTemplate.Inputs.Parameters,
+	)
+	appendWorkflowTemplateParameter(
+		imageRegistryParameter,
+		&workflowtemplates.GiteaCreatePrTemplate.Inputs.Parameters,
+	)
 
 	// Apply docker build args to the workflow templates
 	if len(dockerBuildArgs) > 0 {
@@ -428,4 +459,11 @@ func appendDockerBuildArgs(
 	for i := range dockerBuildArgs {
 		*containerArgs = append(*containerArgs, "--build-arg", dockerBuildArgs[i])
 	}
+}
+
+func appendWorkflowTemplateParameter(
+	parameter workflowsv1.Parameter,
+	parameters *[]workflowsv1.Parameter,
+) {
+	*parameters = append(*parameters, parameter)
 }

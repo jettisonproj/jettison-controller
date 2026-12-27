@@ -9,8 +9,6 @@ import (
 )
 
 const (
-	// The image registry used for pushing images. Set to blank to use docker hub
-	imageRegistry = "ghcr.io/"
 	// GitHub App ID of the jettisonproj app
 	githubAppId = "1682308"
 	// GitHub App User ID of the jettisonproj app
@@ -343,6 +341,8 @@ var (
 	DockerBuildTestPublishTemplate = workflowsv1.Template{
 		Name: "docker-build-test-publish",
 		Inputs: workflowsv1.Inputs{
+			// Also see cmd/main.go for injected parameters:
+			// image-registry - the image registry used to publish the image to
 			Parameters: []workflowsv1.Parameter{
 				//  repo - the repo that will be cloned
 				{
@@ -372,11 +372,6 @@ var (
 				// dockerfile-dir - the image repo suffix used to publish the image to
 				{
 					Name: "dockerfile-dir",
-				},
-				// image-registry - the image registry used to publish the image to
-				{
-					Name:  "image-registry",
-					Value: workflowsv1.AnyStringPtr(imageRegistry),
 				},
 				// num-artifacts - the number of expected artifacts
 				{
@@ -519,6 +514,8 @@ var (
 	ArgoCDGithubTemplate = workflowsv1.Template{
 		Name: "deploy-step-argocd-github",
 		Inputs: workflowsv1.Inputs{
+			// Also see cmd/main.go for injected parameters:
+			// image-registry - the image registry used for updating images
 			Parameters: []workflowsv1.Parameter{
 				// deploy-repo - the repo containing the argo configs
 				{
@@ -558,11 +555,6 @@ var (
 				// dockerfile-dir - the target image repo suffix which will be updated in the argo configs
 				{
 					Name: "dockerfile-dir",
-				},
-				// image-registry - the image registry used for updating images
-				{
-					Name:  "image-registry",
-					Value: workflowsv1.AnyStringPtr(imageRegistry),
 				},
 				// argocd-app-namespace - the ArgoCD application namespace
 				{
@@ -656,6 +648,8 @@ var (
 	ArgoCDGiteaTemplate = workflowsv1.Template{
 		Name: "deploy-step-argocd-gitea",
 		Inputs: workflowsv1.Inputs{
+			// Also see cmd/main.go for injected parameters:
+			// image-registry - the image registry used for updating images
 			Parameters: []workflowsv1.Parameter{
 				// deploy-repo - the repo containing the argo configs
 				{
@@ -680,11 +674,6 @@ var (
 				// dockerfile-dir - the target image repo suffix which will be updated in the argo configs
 				{
 					Name: "dockerfile-dir",
-				},
-				// image-registry - the image registry used for updating images
-				{
-					Name:  "image-registry",
-					Value: workflowsv1.AnyStringPtr(imageRegistry),
 				},
 				// argocd-app-namespace - the ArgoCD application namespace
 				{
@@ -773,6 +762,8 @@ var (
 	GitHubCreatePrTemplate = workflowsv1.Template{
 		Name: "deploy-step-create-github-pr",
 		Inputs: workflowsv1.Inputs{
+			// Also see cmd/main.go for injected parameters:
+			// image-registry - the image registry used for updating images
 			Parameters: []workflowsv1.Parameter{
 				// target-repo - the repo containing the files to update
 				{
@@ -816,11 +807,6 @@ var (
 				// dockerfile-dir - the image repo suffix which will be updated in the files
 				{
 					Name: "dockerfile-dir",
-				},
-				// image-registry - the image registry used for updating images
-				{
-					Name:  "image-registry",
-					Value: workflowsv1.AnyStringPtr(imageRegistry),
 				},
 			},
 		},
@@ -881,6 +867,8 @@ var (
 	GiteaCreatePrTemplate = workflowsv1.Template{
 		Name: "deploy-step-create-gitea-pr",
 		Inputs: workflowsv1.Inputs{
+			// Also see cmd/main.go for injected parameters:
+			// image-registry - the image registry used for updating images
 			Parameters: []workflowsv1.Parameter{
 				// target-repo - the repo containing the files to update
 				{
@@ -909,11 +897,6 @@ var (
 				// dockerfile-dir - the image repo suffix which will be updated in the files
 				{
 					Name: "dockerfile-dir",
-				},
-				// image-registry - the image registry used for updating images
-				{
-					Name:  "image-registry",
-					Value: workflowsv1.AnyStringPtr(imageRegistry),
 				},
 			},
 		},
