@@ -22,11 +22,13 @@ func (c *WorkflowTemplateClient) Get() (*workflowsv1.ClusterWorkflowTemplate, er
 }
 
 func (c *WorkflowTemplateClient) getWorkflowTemplateUrl() string {
+	// Only the template name is used, so the registry and build args do not matter
+	workflowTemplates := workflowtemplates.NewWorkflowTemplates("", nil)
 	return fmt.Sprintf(
 		"/apis/%s/%s/%s/%s",
 		workflows.Group,
 		workflows.Version,
 		workflows.ClusterWorkflowTemplatePlural,
-		workflowtemplates.CICDTemplate.ObjectMeta.Name,
+		workflowTemplates.CICDTemplate.ObjectMeta.Name,
 	)
 }

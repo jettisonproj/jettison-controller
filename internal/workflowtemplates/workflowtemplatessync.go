@@ -14,7 +14,8 @@ const (
 )
 
 type WorkflowTemplateSyncer struct {
-	Client ctrlclient.Client
+	Client            ctrlclient.Client
+	WorkflowTemplates WorkflowTemplates
 }
 
 func (s *WorkflowTemplateSyncer) Start(ctx context.Context) error {
@@ -26,8 +27,8 @@ func (s *WorkflowTemplateSyncer) Start(ctx context.Context) error {
 
 		log.Info("syncing cluster workflow templates")
 		cicdTemplate := &workflowsv1.ClusterWorkflowTemplate{
-			TypeMeta:   CICDTemplate.TypeMeta,
-			ObjectMeta: CICDTemplate.ObjectMeta,
+			TypeMeta:   s.WorkflowTemplates.CICDTemplate.TypeMeta,
+			ObjectMeta: s.WorkflowTemplates.CICDTemplate.ObjectMeta,
 		}
 
 		op, err := ctrl.CreateOrUpdate(
@@ -35,7 +36,7 @@ func (s *WorkflowTemplateSyncer) Start(ctx context.Context) error {
 			s.Client,
 			cicdTemplate,
 			func() error {
-				cicdTemplate.Spec = CICDTemplate.Spec
+				cicdTemplate.Spec = s.WorkflowTemplates.CICDTemplate.Spec
 				return nil
 			},
 		)

@@ -12,10 +12,12 @@ import (
 	v1alpha1 "github.com/jettisonproj/jettison-controller/api/v1alpha1"
 	"github.com/jettisonproj/jettison-controller/internal/controller/sensorbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/testutil"
+	"github.com/jettisonproj/jettison-controller/internal/workflowtemplates"
 )
 
 const (
-	testdataDir = "../../../testdata"
+	testdataDir   = "../../../testdata"
+	imageRegistry = "ghcr.io/"
 )
 
 func TestBuildSensor(t *testing.T) {
@@ -65,6 +67,8 @@ func TestBuildSensor(t *testing.T) {
 		},
 	}
 
+	workflowTemplates := workflowtemplates.NewWorkflowTemplates(imageRegistry, nil)
+
 	for _, tc := range testCases {
 		t.Run(tc.flowFilePath, func(t *testing.T) {
 			flowFilePath := fmt.Sprintf("%s/%s", testdataDir, tc.flowFilePath)
@@ -73,7 +77,7 @@ func TestBuildSensor(t *testing.T) {
 
 			flowTriggers, flowSteps, err := flow.PreProcessFlow()
 			require.Nil(t, err, "failed to preprocess flow")
-			sensorActual, err := sensorbuilder.BuildSensor(flow, flowTriggers, flowSteps)
+			sensorActual, err := sensorbuilder.BuildSensor(flow, flowTriggers, flowSteps, workflowTemplates)
 			require.Nil(t, err, "failed to build sensor")
 
 			sensorFilePath := fmt.Sprintf("%s/%s", testdataDir, tc.sensorFilePath)

@@ -1,6 +1,8 @@
 package workflowtemplates
 
 import (
+	"fmt"
+
 	workflows "github.com/argoproj/argo-workflows/v3/pkg/apis/workflow"
 	workflowsv1 "github.com/argoproj/argo-workflows/v3/pkg/apis/workflow/v1alpha1"
 	corev1 "k8s.io/api/core/v1"
@@ -9,24 +11,12 @@ import (
 )
 
 const (
-	// The image registry used for pushing images. Set to blank to use docker hub
-	imageRegistry = "ghcr.io/"
 	// GitHub App ID of the jettisonproj app
 	githubAppId = "1682308"
 	// GitHub App User ID of the jettisonproj app
 	githubAppUserId = "223206062"
 	// GitHub App User Name of jettisonproj app
 	githubAppUserName = "jettisonproj[bot]"
-	// Deploy Step Image for GitHub Checks
-	deployStepsGitHubCheckImage = "ghcr.io/jettisonproj/deploy-steps/github-check:b4dd907ea4b5846b1c7fd3b54d1303a5caf067b6"
-	// Deploy Step Image for ArgoCD Config Update
-	deployStepsArgoCDImage = "ghcr.io/jettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707"
-	// Deploy Step Image for Docker Build Diff Check
-	deployStepsDockerBuildDiffCheckImage = "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
-	// Deploy Step Image for Docker Build
-	deployStepsDockerBuildImage = "ghcr.io/jettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
-	// Deploy Step Image for GitHub PR Creation
-	deployStepsGitHubCreatePr = "ghcr.io/jettisonproj/deploy-steps/create-pr:7b2e5c50947bd142744b1165f1db5702b020ef40"
 )
 
 var (
@@ -38,11 +28,57 @@ var (
 	// https://github.com/moby/buildkit/blob/master/examples/kubernetes/job.rootless.yaml
 	buildKitUid int64 = 1000
 	buildKitGid int64 = 1000
+)
+
+type WorkflowTemplates struct {
+	GitHubCheckStartTemplate       workflowsv1.Template
+	GiteaStatusStartTemplate       workflowsv1.Template
+	DockerBuildTestTemplate        workflowsv1.Template
+	DockerBuildTestPublishTemplate workflowsv1.Template
+	ArgoCDGithubTemplate           workflowsv1.Template
+	ArgoCDGiteaTemplate            workflowsv1.Template
+	GitHubCreatePrTemplate         workflowsv1.Template
+	GiteaCreatePrTemplate          workflowsv1.Template
+	GitHubCheckCompleteTemplate    workflowsv1.Template
+	GiteaCheckCompleteTemplate     workflowsv1.Template
+	CICDTemplate                   workflowsv1.ClusterWorkflowTemplate
+}
+
+func NewWorkflowTemplates(
+	imageRegistry string,
+	dockerBuildArgs []string,
+) WorkflowTemplates {
+
+	// Deploy Step Image for GitHub Checks
+	deployStepsGitHubCheckImage := fmt.Sprintf(
+		"%sjettisonproj/deploy-steps/github-check:b4dd907ea4b5846b1c7fd3b54d1303a5caf067b6",
+		imageRegistry,
+	)
+	// Deploy Step Image for ArgoCD Config Update
+	deployStepsArgoCDImage := fmt.Sprintf(
+		"%sjettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707",
+		imageRegistry,
+	)
+	// Deploy Step Image for Docker Build Diff Check
+	deployStepsDockerBuildDiffCheckImage := fmt.Sprintf(
+		"%sjettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779",
+		imageRegistry,
+	)
+	// Deploy Step Image for Docker Build
+	deployStepsDockerBuildImage := fmt.Sprintf(
+		"%sjettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09",
+		imageRegistry,
+	)
+	// Deploy Step Image for GitHub PR Creation
+	deployStepsGitHubCreatePr := fmt.Sprintf(
+		"%sjettisonproj/deploy-steps/create-pr:7b2e5c50947bd142744b1165f1db5702b020ef40",
+		imageRegistry,
+	)
 
 	// deploy-step-github-check-start
 	// Starts a GitHub check for the specified commit.
 	// Outputs the check run id, so it can be completed later
-	GitHubCheckStartTemplate = workflowsv1.Template{
+	githubCheckStartTemplate := workflowsv1.Template{
 		Name:                  "deploy-step-github-check-start",
 		ActiveDeadlineSeconds: &activeDeadlineSeconds5m, // 5m
 		Inputs: workflowsv1.Inputs{
@@ -127,7 +163,7 @@ var (
 
 	// deploy-step-gitea-status-start
 	// Starts a pending Gitea commit status for the specified commit.
-	GiteaStatusStartTemplate = workflowsv1.Template{
+	giteaStatusStartTemplate := workflowsv1.Template{
 		Name:                  "deploy-step-gitea-status-start",
 		ActiveDeadlineSeconds: &activeDeadlineSeconds5m, // 5m
 		Inputs: workflowsv1.Inputs{
@@ -190,7 +226,7 @@ var (
 
 	// docker-build-test
 	// Useful for PR triggers. Will run the image build, but skips publishing it
-	DockerBuildTestTemplate = workflowsv1.Template{
+	dockerBuildTestTemplate := workflowsv1.Template{
 		Name: "docker-build-test",
 		Inputs: workflowsv1.Inputs{
 			Parameters: []workflowsv1.Parameter{
@@ -340,7 +376,7 @@ var (
 
 	// docker-build-test-publish
 	// Useful for commit triggers. Will run and publish the image build
-	DockerBuildTestPublishTemplate = workflowsv1.Template{
+	dockerBuildTestPublishTemplate := workflowsv1.Template{
 		Name: "docker-build-test-publish",
 		Inputs: workflowsv1.Inputs{
 			Parameters: []workflowsv1.Parameter{
@@ -516,7 +552,7 @@ var (
 	// deploy-step-argocd-github
 	// Deploy an image revision to the resource in the specified
 	// argo cd config repo in GitHub
-	ArgoCDGithubTemplate = workflowsv1.Template{
+	argoCDGithubTemplate := workflowsv1.Template{
 		Name: "deploy-step-argocd-github",
 		Inputs: workflowsv1.Inputs{
 			Parameters: []workflowsv1.Parameter{
@@ -653,7 +689,7 @@ var (
 	// deploy-step-argocd-gitea
 	// Deploy an image revision to the resource in the specified
 	// argo cd config repo in Gitea
-	ArgoCDGiteaTemplate = workflowsv1.Template{
+	argoCDGiteaTemplate := workflowsv1.Template{
 		Name: "deploy-step-argocd-gitea",
 		Inputs: workflowsv1.Inputs{
 			Parameters: []workflowsv1.Parameter{
@@ -770,7 +806,7 @@ var (
 
 	// deploy-step-create-github-pr
 	// Create a PR in a specified GitHub repo after substituting the image tag
-	GitHubCreatePrTemplate = workflowsv1.Template{
+	githubCreatePrTemplate := workflowsv1.Template{
 		Name: "deploy-step-create-github-pr",
 		Inputs: workflowsv1.Inputs{
 			Parameters: []workflowsv1.Parameter{
@@ -878,7 +914,7 @@ var (
 
 	// deploy-step-create-gitea-pr
 	// Create a PR in a specified Gitea repo after substituting the image tag
-	GiteaCreatePrTemplate = workflowsv1.Template{
+	giteaCreatePrTemplate := workflowsv1.Template{
 		Name: "deploy-step-create-gitea-pr",
 		Inputs: workflowsv1.Inputs{
 			Parameters: []workflowsv1.Parameter{
@@ -969,7 +1005,7 @@ var (
 
 	// deploy-step-github-check-complete
 	// Completes a GitHub check for the specified commit.
-	GitHubCheckCompleteTemplate = workflowsv1.Template{
+	githubCheckCompleteTemplate := workflowsv1.Template{
 		Name:                  "deploy-step-github-check-complete",
 		ActiveDeadlineSeconds: &activeDeadlineSeconds5m, // 5m
 		Inputs: workflowsv1.Inputs{
@@ -1045,7 +1081,7 @@ var (
 
 	// deploy-step-gitea-status-complete
 	// Completes a Gitea commit status for the specified commit.
-	GiteaCheckCompleteTemplate = workflowsv1.Template{
+	giteaCheckCompleteTemplate := workflowsv1.Template{
 		Name:                  "deploy-step-gitea-status-complete",
 		ActiveDeadlineSeconds: &activeDeadlineSeconds5m, // 5m
 		Inputs: workflowsv1.Inputs{
@@ -1113,23 +1149,57 @@ var (
 		},
 	}
 
-	CICDTemplate = workflowsv1.ClusterWorkflowTemplate{
-		Kind:       workflows.ClusterWorkflowTemplateKind,
-		APIVersion: workflows.APIVersion,
-		Name:       "cicd-templates",
-		Spec: workflowsv1.WorkflowSpec{
-			Templates: []workflowsv1.Template{
-				GitHubCheckStartTemplate,
-				GiteaStatusStartTemplate,
-				DockerBuildTestTemplate,
-				DockerBuildTestPublishTemplate,
-				ArgoCDGithubTemplate,
-				ArgoCDGiteaTemplate,
-				GitHubCreatePrTemplate,
-				GiteaCreatePrTemplate,
-				GitHubCheckCompleteTemplate,
-				GiteaCheckCompleteTemplate,
+	// Apply docker build args to the workflow templates
+	if len(dockerBuildArgs) > 0 {
+		appendDockerBuildArgs(
+			dockerBuildArgs,
+			&dockerBuildTestTemplate.ContainerSet.Containers[1].Args,
+		)
+		appendDockerBuildArgs(
+			dockerBuildArgs,
+			&dockerBuildTestPublishTemplate.ContainerSet.Containers[1].Args,
+		)
+	}
+
+	return WorkflowTemplates{
+		GitHubCheckStartTemplate:       githubCheckStartTemplate,
+		GiteaStatusStartTemplate:       giteaStatusStartTemplate,
+		DockerBuildTestTemplate:        dockerBuildTestTemplate,
+		DockerBuildTestPublishTemplate: dockerBuildTestPublishTemplate,
+		ArgoCDGithubTemplate:           argoCDGithubTemplate,
+		ArgoCDGiteaTemplate:            argoCDGiteaTemplate,
+		GitHubCreatePrTemplate:         githubCreatePrTemplate,
+		GiteaCreatePrTemplate:          giteaCreatePrTemplate,
+		GiteaCheckCompleteTemplate:     giteaCheckCompleteTemplate,
+		GitHubCheckCompleteTemplate:    githubCheckCompleteTemplate,
+
+		CICDTemplate: workflowsv1.ClusterWorkflowTemplate{
+			Kind:       workflows.ClusterWorkflowTemplateKind,
+			APIVersion: workflows.APIVersion,
+			Name:       "cicd-templates",
+			Spec: workflowsv1.WorkflowSpec{
+				Templates: []workflowsv1.Template{
+					githubCheckStartTemplate,
+					giteaStatusStartTemplate,
+					dockerBuildTestTemplate,
+					dockerBuildTestPublishTemplate,
+					argoCDGithubTemplate,
+					argoCDGiteaTemplate,
+					githubCreatePrTemplate,
+					giteaCreatePrTemplate,
+					githubCheckCompleteTemplate,
+					giteaCheckCompleteTemplate,
+				},
 			},
 		},
 	}
-)
+}
+
+func appendDockerBuildArgs(
+	dockerBuildArgs []string,
+	containerArgs *[]string,
+) {
+	for i := range dockerBuildArgs {
+		*containerArgs = append(*containerArgs, "--build-arg", dockerBuildArgs[i])
+	}
+}

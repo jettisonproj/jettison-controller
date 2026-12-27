@@ -66,6 +66,9 @@ const (
 	podRoleStable      = "stable"
 	podRoleCanary      = "canary"
 	stablePodDelay     = 15 * time.Second
+
+	// The default image registry used. For docker hub, set to blank
+	defaultImageRegistry = "ghcr.io/"
 )
 
 var (
@@ -94,6 +97,7 @@ func main() {
 	var githubKey string
 	var giteaKey string
 	var argocdKey string
+	var imageRegistry string
 	var dockerBuildArgs []string
 	var secureMetrics bool
 	var enableHTTP2 bool
@@ -106,6 +110,7 @@ func main() {
 	flag.StringVar(&githubKey, "github-key", "/github-key/private-key.pem", "Path to the GitHub App key")
 	flag.StringVar(&giteaKey, "gitea-key", "/gitea-key/config.json", "Path to the Gitea key config")
 	flag.StringVar(&argocdKey, "argocd-key", "/argocd-jettisonproj-secret/password", "Path to the ArgoCD key")
+	flag.StringVar(&imageRegistry, "image-registry", defaultImageRegistry, "Image registry to use")
 	flag.Func("docker-build-arg", "Optional docker build arg in the form KEY=VALUE passed to every build. Can be repeated", func(dockerBuildArg string) error {
 		dockerBuildArgs = append(dockerBuildArgs, dockerBuildArg)
 		return nil
@@ -125,18 +130,10 @@ func main() {
 
 	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&opts)))
 
-	// Apply docker build args to the workflow templates
-	if len(dockerBuildArgs) > 0 {
-		appendDockerBuildArgs(
-			dockerBuildArgs,
-			&workflowtemplates.DockerBuildTestTemplate.ContainerSet.Containers[1].Args,
-		)
-		appendDockerBuildArgs(
-			dockerBuildArgs,
-			&workflowtemplates.DockerBuildTestPublishTemplate.ContainerSet.Containers[1].Args,
-		)
-	}
-
+	workflowTemplates := workflowtemplates.NewWorkflowTemplates(
+		imageRegistry,
+		dockerBuildArgs,
+	)
 	// if the enable-http2 flag is false (the default), http/2 should be disabled
 	// due to its vulnerabilities. More specifically, disabling http/2 will
 	// prevent from being vulnerable to the HTTP/2 Stream Cancellation and
@@ -275,6 +272,7 @@ func main() {
 		GitHubTransport:   githubTransport,
 		GitHubClient:      githubClient,
 		GiteaClient:       giteaClient,
+		WorkflowTemplates: workflowTemplates,
 		APIReader:         mgr.GetAPIReader(),
 		FlowSecrets:       flowSecrets,
 		SyncedNamespaces:  make(map[string]bool),
@@ -311,7 +309,8 @@ func main() {
 	}
 
 	workflowTemplateSyncer := &workflowtemplates.WorkflowTemplateSyncer{
-		Client: mgr.GetClient(),
+		Client:            mgr.GetClient(),
+		WorkflowTemplates: workflowTemplates,
 	}
 	err = mgr.Add(workflowTemplateSyncer)
 	if err != nil {
@@ -419,13 +418,4 @@ func listActivePodsWithRole(
 
 func isPodDeleted(pod corev1.Pod) bool {
 	return pod.DeletionTimestamp != nil
-}
-
-func appendDockerBuildArgs(
-	dockerBuildArgs []string,
-	containerArgs *[]string,
-) {
-	for i := range dockerBuildArgs {
-		*containerArgs = append(*containerArgs, "--build-arg", dockerBuildArgs[i])
-	}
 }

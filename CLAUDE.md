@@ -62,7 +62,7 @@ Flow CR
 
 **`internal/webserver/`** — HTTP API server (port `:2846`) serving Flow data. Includes WebSocket support for real-time updates and MySQL integration for workflow history.
 
-**`internal/workflowtemplates/`** — Syncs ClusterWorkflowTemplates to the cluster.
+**`internal/workflowtemplates/`** — Syncs ClusterWorkflowTemplates to the cluster. Templates are built by `NewWorkflowTemplates` from the runtime flags, then shared by the syncer and the `sensorbuilder` package.
 
 **`internal/controller/ghsettings/`** — GitHub App authentication via private key.
 
@@ -73,6 +73,8 @@ Key flags for local development:
 - `-gitea-key` — Path to Gitea config with bot token
 - `-argocd-key` — Path to ArgoCD password file
 - `-server-bind-address` — HTTP server (default: `:2846`)
+- `-image-registry` — Registry prefix for images built and deployed by flows (default: `ghcr.io/`). Include the trailing slash, since it is joined directly to the image repo. Set to blank for Docker Hub. Also applies to the `jettisonproj/deploy-steps/*` images that run the workflow steps, so with a non-default registry those images must be mirrored there at the tags pinned in `internal/workflowtemplates/workflowtemplates.go`
+- `-docker-build-arg` — Optional `KEY=VALUE` docker build arg passed to every build. Can be repeated
 
 ### Dependencies
 - **Argo**: `argo-cd/v3`, `argo-workflows/v3`, `argo-events`, `argo-rollouts`
