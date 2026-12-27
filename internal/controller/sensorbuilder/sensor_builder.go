@@ -10,6 +10,7 @@ import (
 	v1alpha1 "github.com/jettisonproj/jettison-controller/api/v1alpha1"
 	v1alpha1base "github.com/jettisonproj/jettison-controller/api/v1alpha1/base"
 	"github.com/jettisonproj/jettison-controller/internal/controller/rbacbuilder"
+	"github.com/jettisonproj/jettison-controller/internal/workflowtemplates"
 )
 
 var (
@@ -24,13 +25,14 @@ func BuildSensor(
 	flow *v1alpha1.Flow,
 	flowTriggers []v1alpha1base.BaseTrigger,
 	flowSteps []v1alpha1base.BaseStep,
+	workflowTemplates workflowtemplates.JettisonWorkflowTemplates,
 ) (*eventsv1.Sensor, error) {
 	sensorDependencies, err := getSensorDependencies(flowTriggers)
 	if err != nil {
 		return nil, fmt.Errorf("error creating Sensor dependencies: %s", err)
 	}
 
-	sensorTriggers, err := getSensorTriggers(flow, flowTriggers, flowSteps)
+	sensorTriggers, err := getSensorTriggers(flow, flowTriggers, flowSteps, workflowTemplates)
 	if err != nil {
 		return nil, fmt.Errorf("error creating Sensor triggers: %s", err)
 	}

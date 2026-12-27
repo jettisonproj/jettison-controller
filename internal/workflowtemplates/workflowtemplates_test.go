@@ -12,7 +12,8 @@ import (
 )
 
 const (
-	testdataDir = "../../testdata"
+	testdataDir   = "../../testdata"
+	imageRegistry = "ghcr.io/"
 )
 
 func TestCICDTemplates(t *testing.T) {
@@ -20,5 +21,6 @@ func TestCICDTemplates(t *testing.T) {
 	expectedWorkflowTemplate, err := testutil.ParseYaml[workflowsv1.ClusterWorkflowTemplate](workflowTemplateFilePath)
 	require.Nilf(t, err, "failed to parse workflow template: %s", workflowTemplateFilePath)
 
-	require.Equal(t, expectedWorkflowTemplate, &workflowtemplates.CICDTemplate)
+	workflowTemplates := workflowtemplates.NewJettisonWorkflowTemplates(imageRegistry, nil)
+	require.Equal(t, expectedWorkflowTemplate, &workflowTemplates.CICDTemplate)
 }

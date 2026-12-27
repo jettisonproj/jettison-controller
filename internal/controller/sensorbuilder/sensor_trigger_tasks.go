@@ -22,7 +22,7 @@ const (
 	artifactKeyPrefix = "workflow-artifacts/{{workflow.name}}/{{pod.name}}"
 )
 
-func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.DAGTask, string, error) {
+func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, workflowTemplates workflowtemplates.JettisonWorkflowTemplates) ([]workflowsv1.DAGTask, string, error) {
 	var triggerType string
 	var initialDAGTasks []workflowsv1.DAGTask
 	for i := range flowTriggers {
@@ -54,8 +54,8 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 					},
 				},
 				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowtemplates.GitHubCheckStartTemplate.Name,
+					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowTemplates.GitHubCheckStartTemplate.Name,
 					ClusterScope: true,
 				},
 			}
@@ -88,8 +88,8 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 					},
 				},
 				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowtemplates.GitHubCheckStartTemplate.Name,
+					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowTemplates.GitHubCheckStartTemplate.Name,
 					ClusterScope: true,
 				},
 			}
@@ -122,8 +122,8 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 					},
 				},
 				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowtemplates.GiteaStatusStartTemplate.Name,
+					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowTemplates.GiteaStatusStartTemplate.Name,
 					ClusterScope: true,
 				},
 			}
@@ -156,8 +156,8 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 					},
 				},
 				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowtemplates.GiteaStatusStartTemplate.Name,
+					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowTemplates.GiteaStatusStartTemplate.Name,
 					ClusterScope: true,
 				},
 			}
@@ -170,8 +170,8 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger) ([]workflowsv1.
 	return initialDAGTasks, triggerType, nil
 }
 
-func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSteps []v1alpha1base.BaseStep) ([]workflowsv1.DAGTask, []workflowsv1.Template, string, error) {
-	dagTasks, triggerType, err := getInitialDAGTasks(flowTriggers)
+func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSteps []v1alpha1base.BaseStep, workflowTemplates workflowtemplates.JettisonWorkflowTemplates) ([]workflowsv1.DAGTask, []workflowsv1.Template, string, error) {
+	dagTasks, triggerType, err := getInitialDAGTasks(flowTriggers, workflowTemplates)
 	if err != nil {
 		return nil, nil, "", fmt.Errorf("failed to get initial dag tasks: %s", err)
 	}
@@ -228,8 +228,8 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 
 			if len(step.Volumes) == 0 && len(step.VolumeMounts) == 0 && len(step.Artifacts) == 0 {
 				dagTask.TemplateRef = &workflowsv1.TemplateRef{
-					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowtemplates.DockerBuildTestTemplate.Name,
+					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowTemplates.DockerBuildTestTemplate.Name,
 					ClusterScope: true,
 				}
 				dagTasks = append(dagTasks, dagTask)
@@ -238,7 +238,7 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 				// volumeMounts of the WorkflowTemplate, so generate the template here
 				// This should be kept in sync with the workflowtemplates
 				// See: https://github.com/argoproj/argo-workflows/issues/6677
-				template := workflowtemplates.DockerBuildTestTemplate
+				template := workflowTemplates.DockerBuildTestTemplate
 				templateName := fmt.Sprintf("%s%d", template.Name, i)
 				template.Name = templateName
 
@@ -328,8 +328,8 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 			}
 			if len(step.Volumes) == 0 && len(step.VolumeMounts) == 0 && len(step.Artifacts) == 0 {
 				dagTask.TemplateRef = &workflowsv1.TemplateRef{
-					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowtemplates.DockerBuildTestPublishTemplate.Name,
+					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowTemplates.DockerBuildTestPublishTemplate.Name,
 					ClusterScope: true,
 				}
 				dagTasks = append(dagTasks, dagTask)
@@ -338,7 +338,7 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 				// volumeMounts of the WorkflowTemplate, so generate the template here
 				// This should be kept in sync with the workflowtemplates
 				// See: https://github.com/argoproj/argo-workflows/issues/6677
-				template := workflowtemplates.DockerBuildTestPublishTemplate
+				template := workflowTemplates.DockerBuildTestPublishTemplate
 				templateName := fmt.Sprintf("%s%d", template.Name, i)
 				template.Name = templateName
 
@@ -442,8 +442,8 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 							},
 						},
 						TemplateRef: &workflowsv1.TemplateRef{
-							Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-							Template:     workflowtemplates.ArgoCDGithubTemplate.Name,
+							Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+							Template:     workflowTemplates.ArgoCDGithubTemplate.Name,
 							ClusterScope: true,
 						},
 						Depends: getDepends(step.DependsOn),
@@ -491,8 +491,8 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 							},
 						},
 						TemplateRef: &workflowsv1.TemplateRef{
-							Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-							Template:     workflowtemplates.ArgoCDGiteaTemplate.Name,
+							Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+							Template:     workflowTemplates.ArgoCDGiteaTemplate.Name,
 							ClusterScope: true,
 						},
 						Depends: getDepends(step.DependsOn),
@@ -554,8 +554,8 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 							},
 						},
 						TemplateRef: &workflowsv1.TemplateRef{
-							Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-							Template:     workflowtemplates.GitHubCreatePrTemplate.Name,
+							Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+							Template:     workflowTemplates.GitHubCreatePrTemplate.Name,
 							ClusterScope: true,
 						},
 						Depends: getDepends(step.DependsOn),
@@ -598,8 +598,8 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 							},
 						},
 						TemplateRef: &workflowsv1.TemplateRef{
-							Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-							Template:     workflowtemplates.GiteaCreatePrTemplate.Name,
+							Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+							Template:     workflowTemplates.GiteaCreatePrTemplate.Name,
 							ClusterScope: true,
 						},
 						Depends: getDepends(step.DependsOn),
@@ -617,7 +617,7 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 	return dagTasks, additionalTemplates, triggerType, nil
 }
 
-func getFinalDAGTask(flowTriggers []v1alpha1base.BaseTrigger, triggerType string) (workflowsv1.LifecycleHook, error) {
+func getFinalDAGTask(flowTriggers []v1alpha1base.BaseTrigger, triggerType string, workflowTemplates workflowtemplates.JettisonWorkflowTemplates) (workflowsv1.LifecycleHook, error) {
 	if len(flowTriggers) != 1 {
 		return workflowsv1.LifecycleHook{}, fmt.Errorf("unsupported number of triggers: %d", len(flowTriggers))
 	}
@@ -647,8 +647,8 @@ func getFinalDAGTask(flowTriggers []v1alpha1base.BaseTrigger, triggerType string
 					},
 				},
 				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowtemplates.GitHubCheckCompleteTemplate.Name,
+					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowTemplates.GitHubCheckCompleteTemplate.Name,
 					ClusterScope: true,
 				},
 			}, nil
@@ -675,8 +675,8 @@ func getFinalDAGTask(flowTriggers []v1alpha1base.BaseTrigger, triggerType string
 					},
 				},
 				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowtemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowtemplates.GiteaCheckCompleteTemplate.Name,
+					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+					Template:     workflowTemplates.GiteaCheckCompleteTemplate.Name,
 					ClusterScope: true,
 				},
 			}, nil

@@ -11,17 +11,18 @@ import (
 	v1alpha1 "github.com/jettisonproj/jettison-controller/api/v1alpha1"
 	v1alpha1base "github.com/jettisonproj/jettison-controller/api/v1alpha1/base"
 	"github.com/jettisonproj/jettison-controller/internal/controller/rbacbuilder"
+	"github.com/jettisonproj/jettison-controller/internal/workflowtemplates"
 )
 
 // The Sensor trigger defines the actual k8s resources/workflows that will be launched
-func getSensorTriggers(flow *v1alpha1.Flow, flowTriggers []v1alpha1base.BaseTrigger, flowSteps []v1alpha1base.BaseStep) ([]eventsv1.Trigger, error) {
+func getSensorTriggers(flow *v1alpha1.Flow, flowTriggers []v1alpha1base.BaseTrigger, flowSteps []v1alpha1base.BaseStep, workflowTemplates workflowtemplates.JettisonWorkflowTemplates) ([]eventsv1.Trigger, error) {
 
 	workflowParameters, triggerParameters, err := getTriggerParameters(flowTriggers)
 	if err != nil {
 		return nil, err
 	}
 
-	workflowTemplate, err := getWorkflowTemplate(flow, flowTriggers, flowSteps, workflowParameters)
+	workflowTemplate, err := getWorkflowTemplate(flow, flowTriggers, flowSteps, workflowParameters, workflowTemplates)
 	if err != nil {
 		return nil, err
 	}
@@ -48,13 +49,14 @@ func getWorkflowTemplate(
 	flowTriggers []v1alpha1base.BaseTrigger,
 	flowSteps []v1alpha1base.BaseStep,
 	workflowParameters []workflowsv1.Parameter,
+	workflowTemplates workflowtemplates.JettisonWorkflowTemplates,
 ) ([]byte, error) {
-	flowWorkflowTemplateDAGTasks, additionalTemplates, triggerType, err := getWorkflowTemplateDAGTasks(flowTriggers, flowSteps)
+	flowWorkflowTemplateDAGTasks, additionalTemplates, triggerType, err := getWorkflowTemplateDAGTasks(flowTriggers, flowSteps, workflowTemplates)
 	if err != nil {
 		return nil, err
 	}
 
-	finalDagTask, err := getFinalDAGTask(flowTriggers, triggerType)
+	finalDagTask, err := getFinalDAGTask(flowTriggers, triggerType, workflowTemplates)
 	if err != nil {
 		return nil, fmt.Errorf("error creating final dag task: %s", err)
 	}

@@ -46,6 +46,7 @@ import (
 	"github.com/jettisonproj/jettison-controller/internal/controller/secretbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/controller/sensorbuilder"
 	"github.com/jettisonproj/jettison-controller/internal/gitutil"
+	"github.com/jettisonproj/jettison-controller/internal/workflowtemplates"
 )
 
 const (
@@ -55,10 +56,11 @@ const (
 // FlowReconciler reconciles a Flow object
 type FlowReconciler struct {
 	client.Client
-	Scheme          *runtime.Scheme
-	GitHubTransport *ghinstallation.AppsTransport
-	GitHubClient    *github.Client
-	GiteaClient     *giteasettings.Client
+	Scheme            *runtime.Scheme
+	GitHubTransport   *ghinstallation.AppsTransport
+	GitHubClient      *github.Client
+	GiteaClient       *giteasettings.Client
+	WorkflowTemplates workflowtemplates.JettisonWorkflowTemplates
 
 	// APIReader reads directly from the API server. It is used for secrets,
 	// so the controller does not need to cache all secrets in the cluster
@@ -724,7 +726,7 @@ func (r *FlowReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 
 	existingSensorNotFound := err != nil
 
-	sensor, err := sensorbuilder.BuildSensor(flow, flowTriggers, flowSteps)
+	sensor, err := sensorbuilder.BuildSensor(flow, flowTriggers, flowSteps, r.WorkflowTemplates)
 	if err != nil {
 		reconcilerlog.Error(err, "failed to build Sensor", "flow", flow)
 		condition := metav1.Condition{
