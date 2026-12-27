@@ -35,7 +35,20 @@ func (s *WorkflowTemplateSyncer) Start(ctx context.Context) error {
 			s.Client,
 			cicdTemplate,
 			func() error {
-				cicdTemplate.Spec = CICDTemplate.Spec
+				cicdTemplate.Spec = workflowsv1.WorkflowSpec{
+					Templates: []workflowsv1.Template{
+						GitHubCheckStartTemplate,
+						GiteaStatusStartTemplate,
+						DockerBuildTestTemplate,
+						DockerBuildTestPublishTemplate,
+						ArgoCDGithubTemplate,
+						ArgoCDGiteaTemplate,
+						GitHubCreatePrTemplate,
+						GiteaCreatePrTemplate,
+						GitHubCheckCompleteTemplate,
+						GiteaCheckCompleteTemplate,
+					},
+				}
 				return nil
 			},
 		)
