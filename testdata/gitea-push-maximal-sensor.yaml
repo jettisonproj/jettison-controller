@@ -82,7 +82,7 @@ spec:
                           value: commit
                         - name: revision
                           value: '{{inputs.parameters.revision}}'
-                      name: gitea-status-start
+                      name: github-check-start
                       templateRef:
                         clusterScope: true
                         name: cicd-templates

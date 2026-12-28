@@ -60,7 +60,7 @@ spec:
                     - name: revision-number
                   dag:
                     tasks:
-                    - name: gitea-status-start
+                    - name: github-check-start
                       arguments:
                         parameters:
                         - name: repo-short
