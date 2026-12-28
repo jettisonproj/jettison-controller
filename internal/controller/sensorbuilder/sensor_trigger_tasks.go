@@ -20,6 +20,12 @@ const (
 	commitTriggerType = "commit"
 	prTriggerType     = "PR"
 	artifactKeyPrefix = "workflow-artifacts/{{workflow.name}}/{{pod.name}}"
+
+	// The trigger node uses a consistent name for convenience, even for Gitea triggers.
+	// This works since it is assumed there is 1 trigger for each workflow.
+	// This is also consistent with the "on-exit" node which uses a consistent name
+	// See: https://github.com/jettisonproj/jettison-ui/blob/main/src/utils/workflowUtil.ts
+	triggerNodeName = "github-check-start"
 )
 
 func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, workflowTemplates workflowtemplates.WorkflowTemplates) ([]workflowsv1.DAGTask, string, error) {
@@ -36,7 +42,7 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, workflowTemplat
 			}
 
 			initialDAGTask := workflowsv1.DAGTask{
-				Name: "github-check-start",
+				Name: triggerNodeName,
 				Arguments: workflowsv1.Arguments{
 					Parameters: []workflowsv1.Parameter{
 						{
@@ -70,7 +76,7 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, workflowTemplat
 			}
 
 			initialDAGTask := workflowsv1.DAGTask{
-				Name: "github-check-start",
+				Name: triggerNodeName,
 				Arguments: workflowsv1.Arguments{
 					Parameters: []workflowsv1.Parameter{
 						{
@@ -104,7 +110,7 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, workflowTemplat
 			}
 
 			initialDAGTask := workflowsv1.DAGTask{
-				Name: "gitea-status-start",
+				Name: triggerNodeName,
 				Arguments: workflowsv1.Arguments{
 					Parameters: []workflowsv1.Parameter{
 						{
@@ -138,7 +144,7 @@ func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, workflowTemplat
 			}
 
 			initialDAGTask := workflowsv1.DAGTask{
-				Name: "gitea-status-start",
+				Name: triggerNodeName,
 				Arguments: workflowsv1.Arguments{
 					Parameters: []workflowsv1.Parameter{
 						{
