@@ -12,4 +12,11 @@ type BaseStep interface {
 	GetDependsOn() []string
 	// Apply defauts to the step. Usually happens when processing the step after parsing
 	ApplyDefaults()
+	// If this step depends on a step which provides a DockerfilePathDep,
+	// then this will be set after the step is processed. See:
+	// https://github.com/jettisonproj/jettison-controller/blob/main/api/v1alpha1/flow_processor.go
+	GetDockerfilePathDep() string
+	// Set the DockerfilePathDep. This can happen when the step is processed. See:
+	// https://github.com/jettisonproj/jettison-controller/blob/main/api/v1alpha1/flow_processor.go
+	SetDockerfilePathDep(string)
 }
