@@ -7,10 +7,10 @@ import (
 )
 
 // Preprocess the Flow (parse, apply defaults, validate)
-func (f *Flow) PreProcessFlow() ([]v1alpha1base.BaseTrigger, []v1alpha1base.BaseStep, error) {
-	flowTriggers, err := f.parseTriggers()
+func (f *Flow) PreProcessFlow() (v1alpha1base.BaseTrigger, []v1alpha1base.BaseStep, error) {
+	flowTrigger, err := f.parseTrigger()
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to parse flow triggers: %s", err)
+		return nil, nil, fmt.Errorf("failed to parse flow trigger: %s", err)
 	}
 
 	flowSteps, err := f.parseSteps()
@@ -18,11 +18,11 @@ func (f *Flow) PreProcessFlow() ([]v1alpha1base.BaseTrigger, []v1alpha1base.Base
 		return nil, nil, fmt.Errorf("failed to parse flow steps: %s", err)
 	}
 
-	if err := f.applyDefaults(flowTriggers, flowSteps); err != nil {
+	if err := f.applyDefaults(flowTrigger, flowSteps); err != nil {
 		return nil, nil, fmt.Errorf("failed to apply defaults to Flow: %s", err)
 	}
 
-	if err := f.validate(flowTriggers, flowSteps); err != nil {
+	if err := f.validate(flowTrigger, flowSteps); err != nil {
 		return nil, nil, fmt.Errorf("failed to validate Flow: %s", err)
 	}
 
@@ -31,7 +31,7 @@ func (f *Flow) PreProcessFlow() ([]v1alpha1base.BaseTrigger, []v1alpha1base.Base
 		return nil, nil, fmt.Errorf("failed to preprocess flow steps: %s", err)
 	}
 
-	return flowTriggers, flowSteps, nil
+	return flowTrigger, flowSteps, nil
 }
 
 func preProcessFlowSteps(steps []v1alpha1base.BaseStep) error {

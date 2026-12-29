@@ -30,34 +30,32 @@ var (
 	}
 )
 
-// Apply default to the Flow, and the parsed triggers and steps
-func (f *Flow) applyDefaults(triggers []v1alpha1base.BaseTrigger, steps []v1alpha1base.BaseStep) error {
+// Apply default to the Flow, and the parsed trigger and steps
+func (f *Flow) applyDefaults(baseTrigger v1alpha1base.BaseTrigger, steps []v1alpha1base.BaseStep) error {
 	defaultActiveDeadlineSeconds := defaultActiveDeadlineSecondsPR
-	for i := range triggers {
-		switch trigger := triggers[i].(type) {
-		case *GitHubPullRequestTrigger:
-			if trigger.PullRequestEvents == nil {
-				trigger.PullRequestEvents = defaultGitHubPullRequestEvents
-			}
-			defaultActiveDeadlineSeconds = max(defaultActiveDeadlineSeconds, defaultActiveDeadlineSecondsPR)
-		case *GitHubPushTrigger:
-			if trigger.BaseRef == nil {
-				trigger.BaseRef = new(defaultBaseRef)
-			}
-			defaultActiveDeadlineSeconds = max(defaultActiveDeadlineSeconds, defaultActiveDeadlineSecondsPush)
-		case *GiteaPullRequestTrigger:
-			if trigger.PullRequestEvents == nil {
-				trigger.PullRequestEvents = defaultGiteaPullRequestEvents
-			}
-			defaultActiveDeadlineSeconds = max(defaultActiveDeadlineSeconds, defaultActiveDeadlineSecondsPR)
-		case *GiteaPushTrigger:
-			if trigger.BaseRef == nil {
-				trigger.BaseRef = new(defaultBaseRef)
-			}
-			defaultActiveDeadlineSeconds = max(defaultActiveDeadlineSeconds, defaultActiveDeadlineSecondsPush)
-		default:
-			return fmt.Errorf("unknown trigger type: %T", trigger)
+	switch trigger := baseTrigger.(type) {
+	case *GitHubPullRequestTrigger:
+		if trigger.PullRequestEvents == nil {
+			trigger.PullRequestEvents = defaultGitHubPullRequestEvents
 		}
+		defaultActiveDeadlineSeconds = max(defaultActiveDeadlineSeconds, defaultActiveDeadlineSecondsPR)
+	case *GitHubPushTrigger:
+		if trigger.BaseRef == nil {
+			trigger.BaseRef = new(defaultBaseRef)
+		}
+		defaultActiveDeadlineSeconds = max(defaultActiveDeadlineSeconds, defaultActiveDeadlineSecondsPush)
+	case *GiteaPullRequestTrigger:
+		if trigger.PullRequestEvents == nil {
+			trigger.PullRequestEvents = defaultGiteaPullRequestEvents
+		}
+		defaultActiveDeadlineSeconds = max(defaultActiveDeadlineSeconds, defaultActiveDeadlineSecondsPR)
+	case *GiteaPushTrigger:
+		if trigger.BaseRef == nil {
+			trigger.BaseRef = new(defaultBaseRef)
+		}
+		defaultActiveDeadlineSeconds = max(defaultActiveDeadlineSeconds, defaultActiveDeadlineSecondsPush)
+	default:
+		return fmt.Errorf("unknown trigger type: %T", trigger)
 	}
 
 	if f.Spec.ActiveDeadlineSeconds == nil {

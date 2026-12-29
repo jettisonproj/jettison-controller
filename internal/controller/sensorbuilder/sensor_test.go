@@ -75,9 +75,9 @@ func TestBuildSensor(t *testing.T) {
 			flow, err := testutil.ParseYaml[v1alpha1.Flow](flowFilePath)
 			require.Nilf(t, err, "failed to parse flow: %s", flowFilePath)
 
-			flowTriggers, flowSteps, err := flow.PreProcessFlow()
+			flowTrigger, flowSteps, err := flow.PreProcessFlow()
 			require.Nil(t, err, "failed to preprocess flow")
-			sensorActual, err := sensorbuilder.BuildSensor(flow, flowTriggers, flowSteps, workflowTemplates)
+			sensorActual, err := sensorbuilder.BuildSensor(flow, flowTrigger, flowSteps, workflowTemplates)
 			require.Nil(t, err, "failed to build sensor")
 
 			sensorFilePath := fmt.Sprintf("%s/%s", testdataDir, tc.sensorFilePath)
