@@ -39,6 +39,11 @@ type BaseStepFields struct {
 	// Optional volume mounts for the step container
 	// +optional
 	VolumeMounts []corev1.VolumeMount `json:"volumeMounts,omitzero"`
+
+	// If this step depends on a step which provides a DockerfilePathDep,
+	// then this will be set after the step is processed. See:
+	// https://github.com/jettisonproj/jettison-controller/blob/main/api/v1alpha1/flow_processor.go
+	DockerfilePathDep string `json:"-"`
 }
 
 func (s BaseStepFields) GetStepName() string {
@@ -57,6 +62,14 @@ func (s *BaseStepFields) ApplyDefaults() {
 	if s.StepName == nil {
 		s.StepName = new(s.StepSource)
 	}
+}
+
+func (s BaseStepFields) GetDockerfilePathDep() string {
+	return s.DockerfilePathDep
+}
+
+func (s *BaseStepFields) SetDockerfilePathDep(dockerfilePathDep string) {
+	s.DockerfilePathDep = dockerfilePathDep
 }
 
 type DockerBuildArtifact struct {
