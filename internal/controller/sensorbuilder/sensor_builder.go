@@ -20,19 +20,19 @@ var (
 	sensorMemoryLimit   = resource.MustParse("128Mi")
 )
 
-// Build a Sensor for the specified Flow triggers and steps
+// Build a Sensor for the specified Flow trigger and steps
 func BuildSensor(
 	flow *v1alpha1.Flow,
-	flowTriggers []v1alpha1base.BaseTrigger,
+	flowTrigger v1alpha1base.BaseTrigger,
 	flowSteps []v1alpha1base.BaseStep,
 	workflowTemplates workflowtemplates.WorkflowTemplates,
 ) (*eventsv1.Sensor, error) {
-	sensorDependencies, err := getSensorDependencies(flowTriggers)
+	sensorDependencies, err := getSensorDependencies(flowTrigger)
 	if err != nil {
 		return nil, fmt.Errorf("error creating Sensor dependencies: %s", err)
 	}
 
-	sensorTriggers, err := getSensorTriggers(flow, flowTriggers, flowSteps, workflowTemplates)
+	sensorTriggers, err := getSensorTriggers(flow, flowTrigger, flowSteps, workflowTemplates)
 	if err != nil {
 		return nil, fmt.Errorf("error creating Sensor triggers: %s", err)
 	}

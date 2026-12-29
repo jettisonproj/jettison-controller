@@ -8,20 +8,15 @@ import (
 	v1alpha1base "github.com/jettisonproj/jettison-controller/api/v1alpha1/base"
 )
 
-// Parse the triggers to concrete Trigger types from this package
-func (f Flow) parseTriggers() ([]v1alpha1base.BaseTrigger, error) {
-	triggers := make([]v1alpha1base.BaseTrigger, len(f.Spec.Triggers))
-	for i := range f.Spec.Triggers {
-		trigger, err := parseTrigger(f.Spec.Triggers[i])
-		if err != nil {
-			return triggers, err
-		}
-		triggers[i] = trigger
+// Parse the trigger to the concrete Trigger type from this package.
+// Currently, only 1 trigger is supported.
+func (f Flow) parseTrigger() (v1alpha1base.BaseTrigger, error) {
+	numTriggers := f.Spec.Triggers
+	if len(numTriggers) != 1 {
+		return nil, fmt.Errorf("expected 1 flow trigger but got %d", numTriggers)
 	}
-	return triggers, nil
-}
+	rawTrigger := f.Spec.Triggers[0]
 
-func parseTrigger(rawTrigger RawMessage) (v1alpha1base.BaseTrigger, error) {
 	baseTrigger := BaseTriggerFields{}
 	if err := json.Unmarshal(rawTrigger.RawMessage, &baseTrigger); err != nil {
 		return nil, fmt.Errorf("failed to parse base trigger: %s", err)

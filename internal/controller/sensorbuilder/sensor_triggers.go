@@ -15,14 +15,14 @@ import (
 )
 
 // The Sensor trigger defines the actual k8s resources/workflows that will be launched
-func getSensorTriggers(flow *v1alpha1.Flow, flowTriggers []v1alpha1base.BaseTrigger, flowSteps []v1alpha1base.BaseStep, workflowTemplates workflowtemplates.WorkflowTemplates) ([]eventsv1.Trigger, error) {
+func getSensorTriggers(flow *v1alpha1.Flow, flowTrigger v1alpha1base.BaseTrigger, flowSteps []v1alpha1base.BaseStep, workflowTemplates workflowtemplates.WorkflowTemplates) ([]eventsv1.Trigger, error) {
 
-	workflowParameters, triggerParameters, err := getTriggerParameters(flowTriggers)
+	workflowParameters, triggerParameters, err := getTriggerParameters(flowTrigger)
 	if err != nil {
 		return nil, err
 	}
 
-	workflowTemplate, err := getWorkflowTemplate(flow, flowTriggers, flowSteps, workflowParameters, workflowTemplates)
+	workflowTemplate, err := getWorkflowTemplate(flow, flowTrigger, flowSteps, workflowParameters, workflowTemplates)
 	if err != nil {
 		return nil, err
 	}
@@ -46,17 +46,17 @@ func getSensorTriggers(flow *v1alpha1.Flow, flowTriggers []v1alpha1base.BaseTrig
 
 func getWorkflowTemplate(
 	flow *v1alpha1.Flow,
-	flowTriggers []v1alpha1base.BaseTrigger,
+	flowTrigger v1alpha1base.BaseTrigger,
 	flowSteps []v1alpha1base.BaseStep,
 	workflowParameters []workflowsv1.Parameter,
 	workflowTemplates workflowtemplates.WorkflowTemplates,
 ) ([]byte, error) {
-	flowWorkflowTemplateDAGTasks, additionalTemplates, triggerType, err := getWorkflowTemplateDAGTasks(flowTriggers, flowSteps, workflowTemplates)
+	flowWorkflowTemplateDAGTasks, additionalTemplates, triggerType, err := getWorkflowTemplateDAGTasks(flowTrigger, flowSteps, workflowTemplates)
 	if err != nil {
 		return nil, err
 	}
 
-	finalDagTask, err := getFinalDAGTask(flowTriggers, triggerType, workflowTemplates)
+	finalDagTask, err := getFinalDAGTask(flowTrigger, triggerType, workflowTemplates)
 	if err != nil {
 		return nil, fmt.Errorf("error creating final dag task: %s", err)
 	}
