@@ -392,11 +392,10 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 				dagTasks = append(dagTasks, dagTask)
 			}
 		case *v1alpha1.ArgoCDStep:
-			dockerfilePath, err := getDockerfilePathDependency(*step.StepName, stepsByName)
-			if err != nil {
-				return nil, nil, "", fmt.Errorf("error finding dockerfile dependency for step %s: %s", *step.StepName, err)
+			if step.DockerfilePathDep == "" {
+				return nil, nil, "", fmt.Errorf("did not find dockerfile path dep for %s", *step.StepName)
 			}
-			dockerfileDir := getDockerfileDir(dockerfilePath)
+			dockerfileDir := getDockerfileDir(step.DockerfilePathDep)
 
 			repoOrg, repoName, err := gitutil.GetRepoOrgName(step.RepoUrl)
 			if err != nil {
@@ -511,11 +510,10 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 			}
 
 		case *v1alpha1.GitHubCreatePrStep:
-			dockerfilePath, err := getDockerfilePathDependency(*step.StepName, stepsByName)
-			if err != nil {
-				return nil, nil, "", fmt.Errorf("error finding dockerfile dependency for step %s: %s", *step.StepName, err)
+			if step.DockerfilePathDep == "" {
+				return nil, nil, "", fmt.Errorf("did not find dockerfile path dep for %s", *step.StepName)
 			}
-			dockerfileDir := getDockerfileDir(dockerfilePath)
+			dockerfileDir := getDockerfileDir(step.DockerfilePathDep)
 
 			repoOrg, repoName, err := gitutil.GetRepoOrgName(step.RepoUrl)
 			if err != nil {
@@ -691,40 +689,6 @@ func getFinalDAGTask(flowTriggers []v1alpha1base.BaseTrigger, triggerType string
 		}
 	}
 	return workflowsv1.LifecycleHook{}, fmt.Errorf("unsupported number of triggers (unreachable): %d", len(flowTriggers))
-}
-
-// Get the dockerfile dependency for the specified step.
-// In the long term, there may be a more efficient solution
-func getDockerfilePathDependency(initialStepName string, stepsByName map[string]v1alpha1base.BaseStep) (string, error) {
-	initialStep := stepsByName[initialStepName]
-
-	dependencies := make([]string, len(initialStep.GetDependsOn()))
-	copy(dependencies, initialStep.GetDependsOn())
-
-	visited := make(map[string]bool)
-	dockerfilePath := ""
-	for len(dependencies) > 0 {
-		dependency := dependencies[0]
-		dependencies = dependencies[1:]
-
-		if !visited[dependency] {
-			visited[dependency] = true
-			switch step := stepsByName[dependency].(type) {
-			case *v1alpha1.DockerBuildTestPublishStep:
-				if dockerfilePath != "" {
-					return "", fmt.Errorf("found multiple dockerfile paths for step: %s", initialStepName)
-				}
-				dockerfilePath = *step.DockerfilePath
-			}
-			dependencies = append(dependencies, stepsByName[dependency].GetDependsOn()...)
-		}
-	}
-
-	if dockerfilePath == "" {
-		return "", fmt.Errorf("did not find dockerfile path for step: %s", initialStepName)
-	}
-
-	return dockerfilePath, nil
 }
 
 // The dockerfileDir is used as a suffix in the image repo. The full image
