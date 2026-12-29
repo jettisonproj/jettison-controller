@@ -28,156 +28,154 @@ const (
 	triggerNodeName = "github-check-start"
 )
 
-func getInitialDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, workflowTemplates workflowtemplates.WorkflowTemplates) ([]workflowsv1.DAGTask, string, error) {
+func getInitialDAGTasks(flowTrigger v1alpha1base.BaseTrigger, workflowTemplates workflowtemplates.WorkflowTemplates) ([]workflowsv1.DAGTask, string, error) {
 	var triggerType string
 	var initialDAGTasks []workflowsv1.DAGTask
-	for i := range flowTriggers {
-		switch trigger := flowTriggers[i].(type) {
-		case *v1alpha1.GitHubPullRequestTrigger:
+	switch trigger := flowTrigger.(type) {
+	case *v1alpha1.GitHubPullRequestTrigger:
 
-			if triggerType == "" {
-				triggerType = prTriggerType
-			} else if triggerType != prTriggerType {
-				return nil, "", fmt.Errorf("trigger types cannot be both GitHub %s and %s", prTriggerType, commitTriggerType)
-			}
-
-			initialDAGTask := workflowsv1.DAGTask{
-				Name: triggerNodeName,
-				Arguments: workflowsv1.Arguments{
-					Parameters: []workflowsv1.Parameter{
-						{
-							Name:  "repo-short",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
-						},
-						{
-							Name:  "event-type",
-							Value: workflowsv1.AnyStringPtr(triggerType),
-						},
-						{
-							Name:  "revision",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-						},
-					},
-				},
-				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowTemplates.GitHubCheckStartTemplate.Name,
-					ClusterScope: true,
-				},
-			}
-			initialDAGTasks = append(initialDAGTasks, initialDAGTask)
-
-		case *v1alpha1.GitHubPushTrigger:
-
-			if triggerType == "" {
-				triggerType = commitTriggerType
-			} else if triggerType != commitTriggerType {
-				return nil, "", fmt.Errorf("trigger types cannot be both GitHub %s and %s", prTriggerType, commitTriggerType)
-			}
-
-			initialDAGTask := workflowsv1.DAGTask{
-				Name: triggerNodeName,
-				Arguments: workflowsv1.Arguments{
-					Parameters: []workflowsv1.Parameter{
-						{
-							Name:  "repo-short",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
-						},
-						{
-							Name:  "event-type",
-							Value: workflowsv1.AnyStringPtr(triggerType),
-						},
-						{
-							Name:  "revision",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-						},
-					},
-				},
-				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowTemplates.GitHubCheckStartTemplate.Name,
-					ClusterScope: true,
-				},
-			}
-			initialDAGTasks = append(initialDAGTasks, initialDAGTask)
-
-		case *v1alpha1.GiteaPullRequestTrigger:
-
-			if triggerType == "" {
-				triggerType = prTriggerType
-			} else if triggerType != prTriggerType {
-				return nil, "", fmt.Errorf("trigger types cannot be both Gitea %s and %s", prTriggerType, commitTriggerType)
-			}
-
-			initialDAGTask := workflowsv1.DAGTask{
-				Name: triggerNodeName,
-				Arguments: workflowsv1.Arguments{
-					Parameters: []workflowsv1.Parameter{
-						{
-							Name:  "repo-short",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
-						},
-						{
-							Name:  "event-type",
-							Value: workflowsv1.AnyStringPtr(triggerType),
-						},
-						{
-							Name:  "revision",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-						},
-					},
-				},
-				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowTemplates.GiteaStatusStartTemplate.Name,
-					ClusterScope: true,
-				},
-			}
-			initialDAGTasks = append(initialDAGTasks, initialDAGTask)
-
-		case *v1alpha1.GiteaPushTrigger:
-
-			if triggerType == "" {
-				triggerType = commitTriggerType
-			} else if triggerType != commitTriggerType {
-				return nil, "", fmt.Errorf("trigger types cannot be both Gitea %s and %s", prTriggerType, commitTriggerType)
-			}
-
-			initialDAGTask := workflowsv1.DAGTask{
-				Name: triggerNodeName,
-				Arguments: workflowsv1.Arguments{
-					Parameters: []workflowsv1.Parameter{
-						{
-							Name:  "repo-short",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
-						},
-						{
-							Name:  "event-type",
-							Value: workflowsv1.AnyStringPtr(triggerType),
-						},
-						{
-							Name:  "revision",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-						},
-					},
-				},
-				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowTemplates.GiteaStatusStartTemplate.Name,
-					ClusterScope: true,
-				},
-			}
-			initialDAGTasks = append(initialDAGTasks, initialDAGTask)
-
-		default:
-			return nil, "", fmt.Errorf("unknown trigger type: %T", trigger)
+		if triggerType == "" {
+			triggerType = prTriggerType
+		} else if triggerType != prTriggerType {
+			return nil, "", fmt.Errorf("trigger types cannot be both GitHub %s and %s", prTriggerType, commitTriggerType)
 		}
+
+		initialDAGTask := workflowsv1.DAGTask{
+			Name: triggerNodeName,
+			Arguments: workflowsv1.Arguments{
+				Parameters: []workflowsv1.Parameter{
+					{
+						Name:  "repo-short",
+						Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+					},
+					{
+						Name:  "event-type",
+						Value: workflowsv1.AnyStringPtr(triggerType),
+					},
+					{
+						Name:  "revision",
+						Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+					},
+				},
+			},
+			TemplateRef: &workflowsv1.TemplateRef{
+				Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+				Template:     workflowTemplates.GitHubCheckStartTemplate.Name,
+				ClusterScope: true,
+			},
+		}
+		initialDAGTasks = append(initialDAGTasks, initialDAGTask)
+
+	case *v1alpha1.GitHubPushTrigger:
+
+		if triggerType == "" {
+			triggerType = commitTriggerType
+		} else if triggerType != commitTriggerType {
+			return nil, "", fmt.Errorf("trigger types cannot be both GitHub %s and %s", prTriggerType, commitTriggerType)
+		}
+
+		initialDAGTask := workflowsv1.DAGTask{
+			Name: triggerNodeName,
+			Arguments: workflowsv1.Arguments{
+				Parameters: []workflowsv1.Parameter{
+					{
+						Name:  "repo-short",
+						Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+					},
+					{
+						Name:  "event-type",
+						Value: workflowsv1.AnyStringPtr(triggerType),
+					},
+					{
+						Name:  "revision",
+						Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+					},
+				},
+			},
+			TemplateRef: &workflowsv1.TemplateRef{
+				Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+				Template:     workflowTemplates.GitHubCheckStartTemplate.Name,
+				ClusterScope: true,
+			},
+		}
+		initialDAGTasks = append(initialDAGTasks, initialDAGTask)
+
+	case *v1alpha1.GiteaPullRequestTrigger:
+
+		if triggerType == "" {
+			triggerType = prTriggerType
+		} else if triggerType != prTriggerType {
+			return nil, "", fmt.Errorf("trigger types cannot be both Gitea %s and %s", prTriggerType, commitTriggerType)
+		}
+
+		initialDAGTask := workflowsv1.DAGTask{
+			Name: triggerNodeName,
+			Arguments: workflowsv1.Arguments{
+				Parameters: []workflowsv1.Parameter{
+					{
+						Name:  "repo-short",
+						Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+					},
+					{
+						Name:  "event-type",
+						Value: workflowsv1.AnyStringPtr(triggerType),
+					},
+					{
+						Name:  "revision",
+						Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+					},
+				},
+			},
+			TemplateRef: &workflowsv1.TemplateRef{
+				Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+				Template:     workflowTemplates.GiteaStatusStartTemplate.Name,
+				ClusterScope: true,
+			},
+		}
+		initialDAGTasks = append(initialDAGTasks, initialDAGTask)
+
+	case *v1alpha1.GiteaPushTrigger:
+
+		if triggerType == "" {
+			triggerType = commitTriggerType
+		} else if triggerType != commitTriggerType {
+			return nil, "", fmt.Errorf("trigger types cannot be both Gitea %s and %s", prTriggerType, commitTriggerType)
+		}
+
+		initialDAGTask := workflowsv1.DAGTask{
+			Name: triggerNodeName,
+			Arguments: workflowsv1.Arguments{
+				Parameters: []workflowsv1.Parameter{
+					{
+						Name:  "repo-short",
+						Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+					},
+					{
+						Name:  "event-type",
+						Value: workflowsv1.AnyStringPtr(triggerType),
+					},
+					{
+						Name:  "revision",
+						Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+					},
+				},
+			},
+			TemplateRef: &workflowsv1.TemplateRef{
+				Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+				Template:     workflowTemplates.GiteaStatusStartTemplate.Name,
+				ClusterScope: true,
+			},
+		}
+		initialDAGTasks = append(initialDAGTasks, initialDAGTask)
+
+	default:
+		return nil, "", fmt.Errorf("unknown trigger type: %T", trigger)
 	}
 	return initialDAGTasks, triggerType, nil
 }
 
-func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSteps []v1alpha1base.BaseStep, workflowTemplates workflowtemplates.WorkflowTemplates) ([]workflowsv1.DAGTask, []workflowsv1.Template, string, error) {
-	dagTasks, triggerType, err := getInitialDAGTasks(flowTriggers, workflowTemplates)
+func getWorkflowTemplateDAGTasks(flowTrigger v1alpha1base.BaseTrigger, flowSteps []v1alpha1base.BaseStep, workflowTemplates workflowtemplates.WorkflowTemplates) ([]workflowsv1.DAGTask, []workflowsv1.Template, string, error) {
+	dagTasks, triggerType, err := getInitialDAGTasks(flowTrigger, workflowTemplates)
 	if err != nil {
 		return nil, nil, "", fmt.Errorf("failed to get initial dag tasks: %s", err)
 	}
@@ -404,109 +402,107 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 
 			argocdAppName := appbuilder.GetAppName(repoName, step.RepoPath)
 
-			for i := range flowTriggers {
-				switch trigger := flowTriggers[i].(type) {
-				case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
-					dagTask := workflowsv1.DAGTask{
-						Name: *step.StepName,
-						Arguments: workflowsv1.Arguments{
-							Parameters: []workflowsv1.Parameter{
-								{
-									Name:  "deploy-repo",
-									Value: workflowsv1.AnyStringPtr(step.RepoUrl),
-								},
-								{
-									Name:  "deploy-revision",
-									Value: workflowsv1.AnyStringPtr(*step.BaseRef),
-								},
-								{
-									Name:  "resource-path",
-									Value: workflowsv1.AnyStringPtr(step.RepoPath),
-								},
-								{
-									Name:  "image-repo",
-									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
-								},
-								{
-									Name:  "build-revision",
-									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-								},
-								{
-									Name:  "dockerfile-dir",
-									Value: workflowsv1.AnyStringPtr(dockerfileDir),
-								},
-								{
-									Name: "argocd-app-namespace",
-									// The repo org and application namespace match
-									Value: workflowsv1.AnyStringPtr(repoOrg),
-								},
-								{
-									Name:  "argocd-app-name",
-									Value: workflowsv1.AnyStringPtr(argocdAppName),
-								},
+			switch trigger := flowTrigger.(type) {
+			case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
+				dagTask := workflowsv1.DAGTask{
+					Name: *step.StepName,
+					Arguments: workflowsv1.Arguments{
+						Parameters: []workflowsv1.Parameter{
+							{
+								Name:  "deploy-repo",
+								Value: workflowsv1.AnyStringPtr(step.RepoUrl),
+							},
+							{
+								Name:  "deploy-revision",
+								Value: workflowsv1.AnyStringPtr(*step.BaseRef),
+							},
+							{
+								Name:  "resource-path",
+								Value: workflowsv1.AnyStringPtr(step.RepoPath),
+							},
+							{
+								Name:  "image-repo",
+								Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+							},
+							{
+								Name:  "build-revision",
+								Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+							},
+							{
+								Name:  "dockerfile-dir",
+								Value: workflowsv1.AnyStringPtr(dockerfileDir),
+							},
+							{
+								Name: "argocd-app-namespace",
+								// The repo org and application namespace match
+								Value: workflowsv1.AnyStringPtr(repoOrg),
+							},
+							{
+								Name:  "argocd-app-name",
+								Value: workflowsv1.AnyStringPtr(argocdAppName),
 							},
 						},
-						TemplateRef: &workflowsv1.TemplateRef{
-							Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-							Template:     workflowTemplates.ArgoCDGithubTemplate.Name,
-							ClusterScope: true,
-						},
-						Depends: getDepends(step.DependsOn),
-						When:    getWhen(*step.StepName, stepsByName),
-					}
-					dagTasks = append(dagTasks, dagTask)
-				case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GiteaPushTrigger:
-					dagTask := workflowsv1.DAGTask{
-						Name: *step.StepName,
-						Arguments: workflowsv1.Arguments{
-							Parameters: []workflowsv1.Parameter{
-								{
-									Name:  "deploy-repo",
-									Value: workflowsv1.AnyStringPtr(step.RepoUrl),
-								},
-								{
-									Name:  "deploy-revision",
-									Value: workflowsv1.AnyStringPtr(*step.BaseRef),
-								},
-								{
-									Name:  "resource-path",
-									Value: workflowsv1.AnyStringPtr(step.RepoPath),
-								},
-								{
-									Name:  "image-repo",
-									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
-								},
-								{
-									Name:  "build-revision",
-									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-								},
-								{
-									Name:  "dockerfile-dir",
-									Value: workflowsv1.AnyStringPtr(dockerfileDir),
-								},
-								{
-									Name: "argocd-app-namespace",
-									// The repo org and application namespace match
-									Value: workflowsv1.AnyStringPtr(repoOrg),
-								},
-								{
-									Name:  "argocd-app-name",
-									Value: workflowsv1.AnyStringPtr(argocdAppName),
-								},
-							},
-						},
-						TemplateRef: &workflowsv1.TemplateRef{
-							Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-							Template:     workflowTemplates.ArgoCDGiteaTemplate.Name,
-							ClusterScope: true,
-						},
-						Depends: getDepends(step.DependsOn),
-						When:    getWhen(*step.StepName, stepsByName),
-					}
-					dagTasks = append(dagTasks, dagTask)
-				default:
-					return nil, nil, "", fmt.Errorf("unknown trigger type for ArgoCDStep %s: %T", *step.StepName, trigger)
+					},
+					TemplateRef: &workflowsv1.TemplateRef{
+						Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+						Template:     workflowTemplates.ArgoCDGithubTemplate.Name,
+						ClusterScope: true,
+					},
+					Depends: getDepends(step.DependsOn),
+					When:    getWhen(*step.StepName, stepsByName),
 				}
+				dagTasks = append(dagTasks, dagTask)
+			case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GiteaPushTrigger:
+				dagTask := workflowsv1.DAGTask{
+					Name: *step.StepName,
+					Arguments: workflowsv1.Arguments{
+						Parameters: []workflowsv1.Parameter{
+							{
+								Name:  "deploy-repo",
+								Value: workflowsv1.AnyStringPtr(step.RepoUrl),
+							},
+							{
+								Name:  "deploy-revision",
+								Value: workflowsv1.AnyStringPtr(*step.BaseRef),
+							},
+							{
+								Name:  "resource-path",
+								Value: workflowsv1.AnyStringPtr(step.RepoPath),
+							},
+							{
+								Name:  "image-repo",
+								Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+							},
+							{
+								Name:  "build-revision",
+								Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+							},
+							{
+								Name:  "dockerfile-dir",
+								Value: workflowsv1.AnyStringPtr(dockerfileDir),
+							},
+							{
+								Name: "argocd-app-namespace",
+								// The repo org and application namespace match
+								Value: workflowsv1.AnyStringPtr(repoOrg),
+							},
+							{
+								Name:  "argocd-app-name",
+								Value: workflowsv1.AnyStringPtr(argocdAppName),
+							},
+						},
+					},
+					TemplateRef: &workflowsv1.TemplateRef{
+						Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+						Template:     workflowTemplates.ArgoCDGiteaTemplate.Name,
+						ClusterScope: true,
+					},
+					Depends: getDepends(step.DependsOn),
+					When:    getWhen(*step.StepName, stepsByName),
+				}
+				dagTasks = append(dagTasks, dagTask)
+			default:
+				return nil, nil, "", fmt.Errorf("unknown trigger type for ArgoCDStep %s: %T", *step.StepName, trigger)
 			}
 
 		case *v1alpha1.GitHubCreatePrStep:
@@ -520,99 +516,97 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 				return nil, nil, "", fmt.Errorf("error parsing create pr step repo url %s: %s", step.RepoUrl, err)
 			}
 
-			for i := range flowTriggers {
-				switch trigger := flowTriggers[i].(type) {
-				case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
-					dagTask := workflowsv1.DAGTask{
-						Name: *step.StepName,
-						Arguments: workflowsv1.Arguments{
-							Parameters: []workflowsv1.Parameter{
-								{
-									Name:  "target-repo",
-									Value: workflowsv1.AnyStringPtr(step.RepoUrl),
-								},
-								{
-									Name:  "target-repo-short-name",
-									Value: workflowsv1.AnyStringPtr(fmt.Sprintf("%s/%s", repoOrg, repoName)),
-								},
-								{
-									Name:  "target-branch",
-									Value: workflowsv1.AnyStringPtr(*step.BaseRef),
-								},
-								{
-									Name:  "file-paths",
-									Value: workflowsv1.AnyStringPtr(strings.Join(step.FilePaths, " ")),
-								},
-								{
-									Name:  "image-repo",
-									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
-								},
-								{
-									Name:  "build-revision",
-									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-								},
-								{
-									Name:  "dockerfile-dir",
-									Value: workflowsv1.AnyStringPtr(dockerfileDir),
-								},
+			switch trigger := flowTrigger.(type) {
+			case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
+				dagTask := workflowsv1.DAGTask{
+					Name: *step.StepName,
+					Arguments: workflowsv1.Arguments{
+						Parameters: []workflowsv1.Parameter{
+							{
+								Name:  "target-repo",
+								Value: workflowsv1.AnyStringPtr(step.RepoUrl),
+							},
+							{
+								Name:  "target-repo-short-name",
+								Value: workflowsv1.AnyStringPtr(fmt.Sprintf("%s/%s", repoOrg, repoName)),
+							},
+							{
+								Name:  "target-branch",
+								Value: workflowsv1.AnyStringPtr(*step.BaseRef),
+							},
+							{
+								Name:  "file-paths",
+								Value: workflowsv1.AnyStringPtr(strings.Join(step.FilePaths, " ")),
+							},
+							{
+								Name:  "image-repo",
+								Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+							},
+							{
+								Name:  "build-revision",
+								Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+							},
+							{
+								Name:  "dockerfile-dir",
+								Value: workflowsv1.AnyStringPtr(dockerfileDir),
 							},
 						},
-						TemplateRef: &workflowsv1.TemplateRef{
-							Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-							Template:     workflowTemplates.GitHubCreatePrTemplate.Name,
-							ClusterScope: true,
-						},
-						Depends: getDepends(step.DependsOn),
-						When:    getWhen(*step.StepName, stepsByName),
-					}
-					dagTasks = append(dagTasks, dagTask)
-				case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GiteaPushTrigger:
-					dagTask := workflowsv1.DAGTask{
-						Name: *step.StepName,
-						Arguments: workflowsv1.Arguments{
-							Parameters: []workflowsv1.Parameter{
-								{
-									Name:  "target-repo",
-									Value: workflowsv1.AnyStringPtr(step.RepoUrl),
-								},
-								{
-									Name:  "target-repo-short-name",
-									Value: workflowsv1.AnyStringPtr(fmt.Sprintf("%s/%s", repoOrg, repoName)),
-								},
-								{
-									Name:  "target-branch",
-									Value: workflowsv1.AnyStringPtr(*step.BaseRef),
-								},
-								{
-									Name:  "file-paths",
-									Value: workflowsv1.AnyStringPtr(strings.Join(step.FilePaths, " ")),
-								},
-								{
-									Name:  "image-repo",
-									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
-								},
-								{
-									Name:  "build-revision",
-									Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-								},
-								{
-									Name:  "dockerfile-dir",
-									Value: workflowsv1.AnyStringPtr(dockerfileDir),
-								},
-							},
-						},
-						TemplateRef: &workflowsv1.TemplateRef{
-							Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-							Template:     workflowTemplates.GiteaCreatePrTemplate.Name,
-							ClusterScope: true,
-						},
-						Depends: getDepends(step.DependsOn),
-						When:    getWhen(*step.StepName, stepsByName),
-					}
-					dagTasks = append(dagTasks, dagTask)
-				default:
-					return nil, nil, "", fmt.Errorf("unknown trigger type for GitHubCreatePrStep %s: %T", *step.StepName, trigger)
+					},
+					TemplateRef: &workflowsv1.TemplateRef{
+						Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+						Template:     workflowTemplates.GitHubCreatePrTemplate.Name,
+						ClusterScope: true,
+					},
+					Depends: getDepends(step.DependsOn),
+					When:    getWhen(*step.StepName, stepsByName),
 				}
+				dagTasks = append(dagTasks, dagTask)
+			case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GiteaPushTrigger:
+				dagTask := workflowsv1.DAGTask{
+					Name: *step.StepName,
+					Arguments: workflowsv1.Arguments{
+						Parameters: []workflowsv1.Parameter{
+							{
+								Name:  "target-repo",
+								Value: workflowsv1.AnyStringPtr(step.RepoUrl),
+							},
+							{
+								Name:  "target-repo-short-name",
+								Value: workflowsv1.AnyStringPtr(fmt.Sprintf("%s/%s", repoOrg, repoName)),
+							},
+							{
+								Name:  "target-branch",
+								Value: workflowsv1.AnyStringPtr(*step.BaseRef),
+							},
+							{
+								Name:  "file-paths",
+								Value: workflowsv1.AnyStringPtr(strings.Join(step.FilePaths, " ")),
+							},
+							{
+								Name:  "image-repo",
+								Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+							},
+							{
+								Name:  "build-revision",
+								Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+							},
+							{
+								Name:  "dockerfile-dir",
+								Value: workflowsv1.AnyStringPtr(dockerfileDir),
+							},
+						},
+					},
+					TemplateRef: &workflowsv1.TemplateRef{
+						Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+						Template:     workflowTemplates.GiteaCreatePrTemplate.Name,
+						ClusterScope: true,
+					},
+					Depends: getDepends(step.DependsOn),
+					When:    getWhen(*step.StepName, stepsByName),
+				}
+				dagTasks = append(dagTasks, dagTask)
+			default:
+				return nil, nil, "", fmt.Errorf("unknown trigger type for GitHubCreatePrStep %s: %T", *step.StepName, trigger)
 			}
 		default:
 			return nil, nil, "", fmt.Errorf("unknown Flow step type: %T", step)
@@ -621,74 +615,67 @@ func getWorkflowTemplateDAGTasks(flowTriggers []v1alpha1base.BaseTrigger, flowSt
 	return dagTasks, additionalTemplates, triggerType, nil
 }
 
-func getFinalDAGTask(flowTriggers []v1alpha1base.BaseTrigger, triggerType string, workflowTemplates workflowtemplates.WorkflowTemplates) (workflowsv1.LifecycleHook, error) {
-	if len(flowTriggers) != 1 {
-		return workflowsv1.LifecycleHook{}, fmt.Errorf("unsupported number of triggers: %d", len(flowTriggers))
-	}
-
-	for i := range flowTriggers {
-		switch trigger := flowTriggers[i].(type) {
-		case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
-			return workflowsv1.LifecycleHook{
-				Arguments: workflowsv1.Arguments{
-					Parameters: []workflowsv1.Parameter{
-						{
-							Name:  "repo-short",
-							Value: workflowsv1.AnyStringPtr("{{workflow.parameters.repo-short}}"),
-						},
-						{
-							Name:  "event-type",
-							Value: workflowsv1.AnyStringPtr(triggerType),
-						},
-						{
-							Name:  "check-run-id",
-							Value: workflowsv1.AnyStringPtr("{{workflow.outputs.parameters.check-run-id}}"),
-						},
-						{
-							Name:  "workflow-status",
-							Value: workflowsv1.AnyStringPtr("{{workflow.status}}"),
-						},
+func getFinalDAGTask(flowTrigger v1alpha1base.BaseTrigger, triggerType string, workflowTemplates workflowtemplates.WorkflowTemplates) (workflowsv1.LifecycleHook, error) {
+	switch trigger := flowTrigger.(type) {
+	case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
+		return workflowsv1.LifecycleHook{
+			Arguments: workflowsv1.Arguments{
+				Parameters: []workflowsv1.Parameter{
+					{
+						Name:  "repo-short",
+						Value: workflowsv1.AnyStringPtr("{{workflow.parameters.repo-short}}"),
+					},
+					{
+						Name:  "event-type",
+						Value: workflowsv1.AnyStringPtr(triggerType),
+					},
+					{
+						Name:  "check-run-id",
+						Value: workflowsv1.AnyStringPtr("{{workflow.outputs.parameters.check-run-id}}"),
+					},
+					{
+						Name:  "workflow-status",
+						Value: workflowsv1.AnyStringPtr("{{workflow.status}}"),
 					},
 				},
-				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowTemplates.GitHubCheckCompleteTemplate.Name,
-					ClusterScope: true,
-				},
-			}, nil
-		case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GiteaPushTrigger:
-			return workflowsv1.LifecycleHook{
-				Arguments: workflowsv1.Arguments{
-					Parameters: []workflowsv1.Parameter{
-						{
-							Name:  "repo-short",
-							Value: workflowsv1.AnyStringPtr("{{workflow.parameters.repo-short}}"),
-						},
-						{
-							Name:  "event-type",
-							Value: workflowsv1.AnyStringPtr(triggerType),
-						},
-						{
-							Name:  "revision",
-							Value: workflowsv1.AnyStringPtr("{{workflow.parameters.revision}}"),
-						},
-						{
-							Name:  "workflow-status",
-							Value: workflowsv1.AnyStringPtr("{{workflow.status}}"),
-						},
+			},
+			TemplateRef: &workflowsv1.TemplateRef{
+				Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+				Template:     workflowTemplates.GitHubCheckCompleteTemplate.Name,
+				ClusterScope: true,
+			},
+		}, nil
+	case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GiteaPushTrigger:
+		return workflowsv1.LifecycleHook{
+			Arguments: workflowsv1.Arguments{
+				Parameters: []workflowsv1.Parameter{
+					{
+						Name:  "repo-short",
+						Value: workflowsv1.AnyStringPtr("{{workflow.parameters.repo-short}}"),
+					},
+					{
+						Name:  "event-type",
+						Value: workflowsv1.AnyStringPtr(triggerType),
+					},
+					{
+						Name:  "revision",
+						Value: workflowsv1.AnyStringPtr("{{workflow.parameters.revision}}"),
+					},
+					{
+						Name:  "workflow-status",
+						Value: workflowsv1.AnyStringPtr("{{workflow.status}}"),
 					},
 				},
-				TemplateRef: &workflowsv1.TemplateRef{
-					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowTemplates.GiteaCheckCompleteTemplate.Name,
-					ClusterScope: true,
-				},
-			}, nil
-		default:
-			return workflowsv1.LifecycleHook{}, fmt.Errorf("unknown trigger type: %T", trigger)
-		}
+			},
+			TemplateRef: &workflowsv1.TemplateRef{
+				Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
+				Template:     workflowTemplates.GiteaCheckCompleteTemplate.Name,
+				ClusterScope: true,
+			},
+		}, nil
+	default:
+		return workflowsv1.LifecycleHook{}, fmt.Errorf("unknown trigger type: %T", trigger)
 	}
-	return workflowsv1.LifecycleHook{}, fmt.Errorf("unsupported number of triggers (unreachable): %d", len(flowTriggers))
 }
 
 // The dockerfileDir is used as a suffix in the image repo. The full image

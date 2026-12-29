@@ -89,7 +89,7 @@ func TestFlowPR(t *testing.T) {
 			flow, err := testutil.ParseYaml[v1alpha1.Flow](yamlFilePath)
 			require.Nilf(t, err, "failed to parse flow: %s", tc.flowFilePath)
 
-			flowTriggers, flowSteps, err := flow.PreProcessFlow()
+			flowTrigger, flowSteps, err := flow.PreProcessFlow()
 			require.Nil(t, err, "failed to process flow")
 
 			require.Equal(t, "workflows.jettisonproj.io/v1alpha1", flow.TypeMeta.APIVersion)
@@ -98,8 +98,6 @@ func TestFlowPR(t *testing.T) {
 
 			require.Equal(t, tc.expectedActiveDeadlineSeconds, *flow.Spec.ActiveDeadlineSeconds)
 
-			require.Len(t, flowTriggers, 1)
-			flowTrigger := flowTriggers[0]
 			require.Equal(t, tc.expectedTriggerSource, flowTrigger.GetTriggerSource())
 
 			require.Equal(t, tc.expectedRepoUrl, flowTrigger.GetRepoUrl())
@@ -199,7 +197,7 @@ func TestFlowPush(t *testing.T) {
 			flow, err := testutil.ParseYaml[v1alpha1.Flow](yamlFilePath)
 			require.Nilf(t, err, "failed to parse flow: %s", tc.flowFilePath)
 
-			flowTriggers, flowSteps, err := flow.PreProcessFlow()
+			flowTrigger, flowSteps, err := flow.PreProcessFlow()
 			require.Nil(t, err, "failed to process flow")
 
 			require.Equal(t, "workflows.jettisonproj.io/v1alpha1", flow.TypeMeta.APIVersion)
@@ -208,8 +206,6 @@ func TestFlowPush(t *testing.T) {
 
 			require.Equal(t, tc.expectedActiveDeadlineSeconds, *flow.Spec.ActiveDeadlineSeconds)
 
-			require.Len(t, flowTriggers, 1)
-			flowTrigger := flowTriggers[0]
 			require.Equal(t, tc.expectedFlowName, flowTrigger.GetTriggerName())
 			require.Equal(t, tc.expectedTriggerSource, flowTrigger.GetTriggerSource())
 
@@ -306,7 +302,7 @@ func TestFlowCreatePR(t *testing.T) {
 			flow, err := testutil.ParseYaml[v1alpha1.Flow](yamlFilePath)
 			require.Nilf(t, err, "failed to parse flow: %s", tc.flowFilePath)
 
-			flowTriggers, flowSteps, err := flow.PreProcessFlow()
+			flowTrigger, flowSteps, err := flow.PreProcessFlow()
 			require.Nil(t, err, "failed to process flow")
 
 			require.Equal(t, "workflows.jettisonproj.io/v1alpha1", flow.TypeMeta.APIVersion)
@@ -315,8 +311,6 @@ func TestFlowCreatePR(t *testing.T) {
 
 			require.Equal(t, expectedActiveDeadlineSeconds, *flow.Spec.ActiveDeadlineSeconds)
 
-			require.Len(t, flowTriggers, 1)
-			flowTrigger := flowTriggers[0]
 			require.Equal(t, tc.expectedTriggerName, flowTrigger.GetTriggerName())
 			require.Equal(t, tc.expectedTriggerSource, flowTrigger.GetTriggerSource())
 

@@ -153,8 +153,8 @@ func (r *FlowReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return ctrl.Result{}, err
 	}
 
-	// Preprocess the Flow to parse the triggers and steps
-	flowTriggers, flowSteps, err := flow.PreProcessFlow()
+	// Preprocess the Flow to parse the trigger and steps
+	flowTrigger, flowSteps, err := flow.PreProcessFlow()
 	if err != nil {
 		reconcilerlog.Error(err, "error preprocessing Flow", "flow", flow)
 		condition := metav1.Condition{
@@ -726,7 +726,7 @@ func (r *FlowReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 
 	existingSensorNotFound := err != nil
 
-	sensor, err := sensorbuilder.BuildSensor(flow, flowTriggers, flowSteps, r.WorkflowTemplates)
+	sensor, err := sensorbuilder.BuildSensor(flow, flowTrigger, flowSteps, r.WorkflowTemplates)
 	if err != nil {
 		reconcilerlog.Error(err, "failed to build Sensor", "flow", flow)
 		condition := metav1.Condition{
@@ -772,175 +772,173 @@ func (r *FlowReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 
 	// Reconcile the EventSource
-	for _, flowTrigger := range flowTriggers {
-		switch trigger := flowTrigger.(type) {
-		case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
-			githubRepoOrg, githubRepoName, err := gitutil.GetRepoOrgName(trigger.GetRepoUrl())
-			if err != nil {
-				reconcilerlog.Error(err, "failed to get github repo name for EventSource", "flow", flow)
-				condition := metav1.Condition{
-					Type:    conditionType,
-					Status:  metav1.ConditionFalse,
-					Reason:  "EventSourceFailed",
-					Message: fmt.Sprintf("Failed to get github repo name for EventSource: %s", err),
-				}
-				if err := r.setCondition(ctx, req, flow, condition); err != nil {
-					reconcilerlog.Error(err, "failed to update Flow status after event source github repo name")
-					return ctrl.Result{}, err
-				}
-				return ctrl.Result{}, nil
-			}
-
-			syncedGithubRepoNames, foundSyncedGithubRepoOrg := r.SyncedGithubRepos[githubRepoOrg]
-			if !foundSyncedGithubRepoOrg || !syncedGithubRepoNames[githubRepoName] {
-
-				eventSource := eventsourcebuilder.BuildGithubEventSource(githubRepoOrg, githubRepoName)
-				existingEventSource := &eventsv1.EventSource{}
-				existingNamespaceName := client.ObjectKey{
-					Namespace: eventSource.ObjectMeta.Namespace,
-					Name:      eventSource.ObjectMeta.Name,
-				}
-				err = r.Get(ctx, existingNamespaceName, existingEventSource)
-				if err != nil && !apierrors.IsNotFound(err) {
-					reconcilerlog.Error(err, "failed to check for existing github event source")
-					// Let's return the error for the reconciliation be re-trigged again
-					return ctrl.Result{}, err
-				}
-
-				existingEventSourceNotFound := err != nil
-
-				// Note: The ownerRef for the EventSource cannot be set, since
-				// these are in a separate namespace
-
-				if existingEventSourceNotFound {
-					if err := r.Create(ctx, eventSource); err != nil {
-						reconcilerlog.Error(err, "failed to create github EventSource for Flow")
-						return ctrl.Result{}, err
-					}
-					detectedDrift = true
-				} else {
-					needsUpdate := mergeOwnedRepos(existingEventSource, githubRepoOrg, githubRepoName)
-					if needsUpdate {
-						if err := r.Update(ctx, existingEventSource); err != nil {
-							reconcilerlog.Error(err, "failed to update github EventSource for Flow")
-							return ctrl.Result{}, err
-						}
-						detectedDrift = true
-					} else {
-						reconcilerlog.Info("no github EventSource drift detected for Flow")
-					}
-				}
-
-				// Reconcile GitHub Settings
-				err := ghsettings.SyncGitHubSettingsForRepo(
-					ctx,
-					r.GitHubTransport,
-					r.GitHubClient,
-					githubRepoOrg,
-					githubRepoName,
-				)
-				if err != nil {
-					reconcilerlog.Error(err, "failed to sync GitHub settings for Flow")
-					return ctrl.Result{}, err
-				}
-
-				if !foundSyncedGithubRepoOrg {
-					syncedGithubRepoNames = make(map[string]bool)
-					r.SyncedGithubRepos[githubRepoOrg] = syncedGithubRepoNames
-				}
-				syncedGithubRepoNames[githubRepoName] = true
-			}
-
-		case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GiteaPushTrigger:
-			giteaRepoOrg, giteaRepoName, err := gitutil.GetRepoOrgName(trigger.GetRepoUrl())
-			if err != nil {
-				reconcilerlog.Error(err, "failed to get gitea repo name for EventSource", "flow", flow)
-				condition := metav1.Condition{
-					Type:    conditionType,
-					Status:  metav1.ConditionFalse,
-					Reason:  "EventSourceFailed",
-					Message: fmt.Sprintf("Failed to get gitea repo name for EventSource: %s", err),
-				}
-				if err := r.setCondition(ctx, req, flow, condition); err != nil {
-					reconcilerlog.Error(err, "failed to update Flow status after event source gitea repo name")
-					return ctrl.Result{}, err
-				}
-				return ctrl.Result{}, nil
-			}
-
-			syncedGiteaRepoNames, foundSyncedGiteaRepoOrg := r.SyncedGiteaRepos[giteaRepoOrg]
-			if !foundSyncedGiteaRepoOrg || !syncedGiteaRepoNames[giteaRepoName] {
-
-				eventSource := eventsourcebuilder.BuildGiteaEventSource(giteaRepoOrg, giteaRepoName)
-				existingEventSource := &eventsv1.EventSource{}
-				existingNamespaceName := client.ObjectKey{
-					Namespace: eventSource.ObjectMeta.Namespace,
-					Name:      eventSource.ObjectMeta.Name,
-				}
-				err = r.Get(ctx, existingNamespaceName, existingEventSource)
-				if err != nil && !apierrors.IsNotFound(err) {
-					reconcilerlog.Error(err, "failed to check for existing gitea event source")
-					// Let's return the error for the reconciliation be re-trigged again
-					return ctrl.Result{}, err
-				}
-
-				existingEventSourceNotFound := err != nil
-
-				// Note: The ownerRef for the EventSource cannot be set, since
-				// these are in a separate namespace
-
-				if existingEventSourceNotFound {
-					if err := r.Create(ctx, eventSource); err != nil {
-						reconcilerlog.Error(err, "failed to create gitea EventSource for Flow")
-						return ctrl.Result{}, err
-					}
-					detectedDrift = true
-				} else {
-					needsUpdate := mergeOwnedRepos(existingEventSource, giteaRepoOrg, giteaRepoName)
-					if needsUpdate {
-						if err := r.Update(ctx, existingEventSource); err != nil {
-							reconcilerlog.Error(err, "failed to update gitea EventSource for Flow")
-							return ctrl.Result{}, err
-						}
-						detectedDrift = true
-					} else {
-						reconcilerlog.Info("no gitea EventSource drift detected for Flow")
-					}
-				}
-
-				// Reconcile GitHub Settings
-				err := r.GiteaClient.SyncGiteaSettingsForRepo(
-					ctx,
-					giteaRepoOrg,
-					giteaRepoName,
-				)
-				if err != nil {
-					reconcilerlog.Error(err, "failed to sync Gitea settings for Flow")
-					return ctrl.Result{}, err
-				}
-
-				if !foundSyncedGiteaRepoOrg {
-					syncedGiteaRepoNames = make(map[string]bool)
-					r.SyncedGiteaRepos[giteaRepoOrg] = syncedGiteaRepoNames
-				}
-				syncedGiteaRepoNames[giteaRepoName] = true
-			}
-
-		default:
-			err := fmt.Errorf("unknown trigger type for flow %s: %T", flow.Name, trigger)
-			reconcilerlog.Error(err, "failed to get trigger for EventSource", "flow", flow)
+	switch trigger := flowTrigger.(type) {
+	case *v1alpha1.GitHubPullRequestTrigger, *v1alpha1.GitHubPushTrigger:
+		githubRepoOrg, githubRepoName, err := gitutil.GetRepoOrgName(trigger.GetRepoUrl())
+		if err != nil {
+			reconcilerlog.Error(err, "failed to get github repo name for EventSource", "flow", flow)
 			condition := metav1.Condition{
 				Type:    conditionType,
 				Status:  metav1.ConditionFalse,
 				Reason:  "EventSourceFailed",
-				Message: fmt.Sprintf("Failed to get trigger for EventSource: %s", err),
+				Message: fmt.Sprintf("Failed to get github repo name for EventSource: %s", err),
 			}
 			if err := r.setCondition(ctx, req, flow, condition); err != nil {
-				reconcilerlog.Error(err, "failed to update Flow status after event source trigger")
+				reconcilerlog.Error(err, "failed to update Flow status after event source github repo name")
 				return ctrl.Result{}, err
 			}
 			return ctrl.Result{}, nil
 		}
+
+		syncedGithubRepoNames, foundSyncedGithubRepoOrg := r.SyncedGithubRepos[githubRepoOrg]
+		if !foundSyncedGithubRepoOrg || !syncedGithubRepoNames[githubRepoName] {
+
+			eventSource := eventsourcebuilder.BuildGithubEventSource(githubRepoOrg, githubRepoName)
+			existingEventSource := &eventsv1.EventSource{}
+			existingNamespaceName := client.ObjectKey{
+				Namespace: eventSource.ObjectMeta.Namespace,
+				Name:      eventSource.ObjectMeta.Name,
+			}
+			err = r.Get(ctx, existingNamespaceName, existingEventSource)
+			if err != nil && !apierrors.IsNotFound(err) {
+				reconcilerlog.Error(err, "failed to check for existing github event source")
+				// Let's return the error for the reconciliation be re-trigged again
+				return ctrl.Result{}, err
+			}
+
+			existingEventSourceNotFound := err != nil
+
+			// Note: The ownerRef for the EventSource cannot be set, since
+			// these are in a separate namespace
+
+			if existingEventSourceNotFound {
+				if err := r.Create(ctx, eventSource); err != nil {
+					reconcilerlog.Error(err, "failed to create github EventSource for Flow")
+					return ctrl.Result{}, err
+				}
+				detectedDrift = true
+			} else {
+				needsUpdate := mergeOwnedRepos(existingEventSource, githubRepoOrg, githubRepoName)
+				if needsUpdate {
+					if err := r.Update(ctx, existingEventSource); err != nil {
+						reconcilerlog.Error(err, "failed to update github EventSource for Flow")
+						return ctrl.Result{}, err
+					}
+					detectedDrift = true
+				} else {
+					reconcilerlog.Info("no github EventSource drift detected for Flow")
+				}
+			}
+
+			// Reconcile GitHub Settings
+			err := ghsettings.SyncGitHubSettingsForRepo(
+				ctx,
+				r.GitHubTransport,
+				r.GitHubClient,
+				githubRepoOrg,
+				githubRepoName,
+			)
+			if err != nil {
+				reconcilerlog.Error(err, "failed to sync GitHub settings for Flow")
+				return ctrl.Result{}, err
+			}
+
+			if !foundSyncedGithubRepoOrg {
+				syncedGithubRepoNames = make(map[string]bool)
+				r.SyncedGithubRepos[githubRepoOrg] = syncedGithubRepoNames
+			}
+			syncedGithubRepoNames[githubRepoName] = true
+		}
+
+	case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GiteaPushTrigger:
+		giteaRepoOrg, giteaRepoName, err := gitutil.GetRepoOrgName(trigger.GetRepoUrl())
+		if err != nil {
+			reconcilerlog.Error(err, "failed to get gitea repo name for EventSource", "flow", flow)
+			condition := metav1.Condition{
+				Type:    conditionType,
+				Status:  metav1.ConditionFalse,
+				Reason:  "EventSourceFailed",
+				Message: fmt.Sprintf("Failed to get gitea repo name for EventSource: %s", err),
+			}
+			if err := r.setCondition(ctx, req, flow, condition); err != nil {
+				reconcilerlog.Error(err, "failed to update Flow status after event source gitea repo name")
+				return ctrl.Result{}, err
+			}
+			return ctrl.Result{}, nil
+		}
+
+		syncedGiteaRepoNames, foundSyncedGiteaRepoOrg := r.SyncedGiteaRepos[giteaRepoOrg]
+		if !foundSyncedGiteaRepoOrg || !syncedGiteaRepoNames[giteaRepoName] {
+
+			eventSource := eventsourcebuilder.BuildGiteaEventSource(giteaRepoOrg, giteaRepoName)
+			existingEventSource := &eventsv1.EventSource{}
+			existingNamespaceName := client.ObjectKey{
+				Namespace: eventSource.ObjectMeta.Namespace,
+				Name:      eventSource.ObjectMeta.Name,
+			}
+			err = r.Get(ctx, existingNamespaceName, existingEventSource)
+			if err != nil && !apierrors.IsNotFound(err) {
+				reconcilerlog.Error(err, "failed to check for existing gitea event source")
+				// Let's return the error for the reconciliation be re-trigged again
+				return ctrl.Result{}, err
+			}
+
+			existingEventSourceNotFound := err != nil
+
+			// Note: The ownerRef for the EventSource cannot be set, since
+			// these are in a separate namespace
+
+			if existingEventSourceNotFound {
+				if err := r.Create(ctx, eventSource); err != nil {
+					reconcilerlog.Error(err, "failed to create gitea EventSource for Flow")
+					return ctrl.Result{}, err
+				}
+				detectedDrift = true
+			} else {
+				needsUpdate := mergeOwnedRepos(existingEventSource, giteaRepoOrg, giteaRepoName)
+				if needsUpdate {
+					if err := r.Update(ctx, existingEventSource); err != nil {
+						reconcilerlog.Error(err, "failed to update gitea EventSource for Flow")
+						return ctrl.Result{}, err
+					}
+					detectedDrift = true
+				} else {
+					reconcilerlog.Info("no gitea EventSource drift detected for Flow")
+				}
+			}
+
+			// Reconcile GitHub Settings
+			err := r.GiteaClient.SyncGiteaSettingsForRepo(
+				ctx,
+				giteaRepoOrg,
+				giteaRepoName,
+			)
+			if err != nil {
+				reconcilerlog.Error(err, "failed to sync Gitea settings for Flow")
+				return ctrl.Result{}, err
+			}
+
+			if !foundSyncedGiteaRepoOrg {
+				syncedGiteaRepoNames = make(map[string]bool)
+				r.SyncedGiteaRepos[giteaRepoOrg] = syncedGiteaRepoNames
+			}
+			syncedGiteaRepoNames[giteaRepoName] = true
+		}
+
+	default:
+		err := fmt.Errorf("unknown trigger type for flow %s: %T", flow.Name, trigger)
+		reconcilerlog.Error(err, "failed to get trigger for EventSource", "flow", flow)
+		condition := metav1.Condition{
+			Type:    conditionType,
+			Status:  metav1.ConditionFalse,
+			Reason:  "EventSourceFailed",
+			Message: fmt.Sprintf("Failed to get trigger for EventSource: %s", err),
+		}
+		if err := r.setCondition(ctx, req, flow, condition); err != nil {
+			reconcilerlog.Error(err, "failed to update Flow status after event source trigger")
+			return ctrl.Result{}, err
+		}
+		return ctrl.Result{}, nil
 	}
 
 	if detectedDrift {
