@@ -70,7 +70,7 @@ func NewWorkflowTemplates(
 	)
 	// Deploy Step Image for GitHub PR Creation
 	deployStepsGitHubCreatePr := fmt.Sprintf(
-		"%sjettisonproj/deploy-steps/create-pr:7b2e5c50947bd142744b1165f1db5702b020ef40",
+		"%sjettisonproj/deploy-steps/create-pr:22dda1434ec3410d9bfcc29a40e0af429cae237e",
 		imageRegistry,
 	)
 
@@ -704,11 +704,6 @@ func NewWorkflowTemplates(
 				{
 					Name: "dockerfile-dir",
 				},
-				// image-registry - the image registry used for updating images
-				{
-					Name:  "image-registry",
-					Value: workflowsv1.AnyStringPtr(imageRegistry),
-				},
 			},
 		},
 		Container: &corev1.Container{
@@ -726,7 +721,6 @@ func NewWorkflowTemplates(
 				"--app-user-name", "{{inputs.parameters.github-app-user-name}}",
 				"--key-path", "/github-key/private-key.pem",
 				"--file-paths", "{{inputs.parameters.file-paths}}",
-				"--image-registry", "{{inputs.parameters.image-registry}}",
 				"--image-repo-prefix", "{{inputs.parameters.image-repo}}",
 				"--image-tag", "{{inputs.parameters.build-revision}}",
 				"--image-repo-suffix", "{{inputs.parameters.dockerfile-dir}}",
@@ -797,11 +791,6 @@ func NewWorkflowTemplates(
 				{
 					Name: "dockerfile-dir",
 				},
-				// image-registry - the image registry used for updating images
-				{
-					Name:  "image-registry",
-					Value: workflowsv1.AnyStringPtr(imageRegistry),
-				},
 			},
 		},
 		Container: &corev1.Container{
@@ -817,7 +806,6 @@ func NewWorkflowTemplates(
 				"--gitea-base-url", "http://gitea.gitea:3000",
 				"--config-path", "/gitea-key/config.json",
 				"--file-paths", "{{inputs.parameters.file-paths}}",
-				"--image-registry", "{{inputs.parameters.image-registry}}",
 				"--image-repo-prefix", "{{inputs.parameters.image-repo}}",
 				"--image-tag", "{{inputs.parameters.build-revision}}",
 				"--image-repo-suffix", "{{inputs.parameters.dockerfile-dir}}",
