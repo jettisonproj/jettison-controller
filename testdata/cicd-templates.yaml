@@ -93,44 +93,48 @@ spec:
     - name: gitea-key
       secret:
         secretName: gitea-key
-  # docker-build-test
-  # Useful for PR build. Will run the image build, but skips publishing it
-  - name: docker-build-test
+  # docker-build
+  # Will run the image build and optionally publish it
+  - name: docker-build
     inputs:
       parameters:
       - name: repo
       - name: revision
+      - name: revision-ref
       - name: dockerfile-path
       - name: docker-context-dir
-      - name: revision-ref
+      - name: num-artifacts
+      - name: push-image
+      - name: image-repo
+      - name: dockerfile-dir
+      - name: image-registry
+        value: "ghcr.io/"
       - name: base-revision
       - name: base-revision-ref
-      - name: num-artifacts
     containerSet:
       containers:
-      - name: docker-build-diff-check-pr
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
+      - name: docker-build-diff-check
+        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:27b7027460158b0716715f1dbedadcb8b6e24dde"
         command:
-        - "./docker-build-diff-check-pr.sh"
+        - "./docker-build-diff-check.sh"
         args:
         - "{{inputs.parameters.repo}}"
         - "/workspace"
         - "{{inputs.parameters.revision}}"
         - "{{inputs.parameters.revision-ref}}"
-        - "{{inputs.parameters.base-revision}}"
-        - "{{inputs.parameters.base-revision-ref}}"
         - "{{inputs.parameters.dockerfile-path}}"
         - "{{inputs.parameters.docker-context-dir}}"
         - "/workspace/jettison-deploy-step-status.txt"
         - "/repo"
+        - "{{inputs.parameters.base-revision}}"
+        - "{{inputs.parameters.base-revision-ref}}"
       - name: main
+        image: "ghcr.io/jettisonproj/deploy-steps/docker-build:eec6bf9415a0ff11549e3ff0499bf526e398d30e"
         dependencies:
-        - docker-build-diff-check-pr
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+        - docker-build-diff-check
         command:
         - /home/user/docker-build
         args:
-        - pr
         - --clone-path
         - /workspace
         - --dockerfile
@@ -143,99 +147,16 @@ spec:
         - /artifacts
         - --num-artifacts
         - "{{inputs.parameters.num-artifacts}}"
-        # Rootless BuildKit depends on the security context. See:
-        # https://github.com/moby/buildkit/blob/master/examples/kubernetes/job.rootless.yaml
-        securityContext:
-          # Needs Kubernetes >= 1.19
-          seccompProfile:
-            type: Unconfined
-          # Needs Kubernetes >= 1.30
-          appArmorProfile:
-            type: Unconfined
-          # To change UID/GID, you need to rebuild the image
-          runAsUser: 1000
-          runAsGroup: 1000
-        volumeMounts:
-        - mountPath: /home/user/.local/share
-          name: buildkit-cache
-      volumeMounts:
-      - name: docker-build-pr-workspace
-        mountPath: /workspace
-      - name: docker-build-pr-artifacts
-        mountPath: /artifacts
-    volumes:
-    - name: docker-build-pr-workspace
-      emptyDir: {}
-    - name: docker-build-pr-artifacts
-      emptyDir: {}
-    - name: buildkit-cache
-      persistentVolumeClaim:
-        claimName: buildkit-cache-pvc
-    outputs:
-      parameters:
-      - name: jettison-deploy-step-status
-        valueFrom:
-          path: /workspace/jettison-deploy-step-status.txt
-  # docker-build-test-publish
-  # Useful for commit build. Will run and publish the image build
-  - name: docker-build-test-publish
-    inputs:
-      parameters:
-      - name: repo
-      - name: revision
-      - name: revision-ref
-      - name: dockerfile-path
-      - name: docker-context-dir
-      - name: image-repo
-      - name: dockerfile-dir
-      - name: image-registry
-        value: "ghcr.io/"
-      - name: num-artifacts
-    containerSet:
-      containers:
-      - name: docker-build-diff-check-commit
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
-        command:
-        - "./docker-build-diff-check-commit.sh"
-        args:
-        - "{{inputs.parameters.repo}}"
-        - "/workspace"
-        - "{{inputs.parameters.revision}}"
-        - "{{inputs.parameters.revision-ref}}"
-        - "{{inputs.parameters.dockerfile-path}}"
-        - "{{inputs.parameters.docker-context-dir}}"
-        - "/workspace/jettison-deploy-step-status.txt"
-        - "/repo"
-      - name: main
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
-        dependencies:
-        - docker-build-diff-check-commit
-        command:
-        - /home/user/docker-build
-        args:
-        - commit
-        - --clone-path
-        - /workspace
+        - --push-image
+        - "{{inputs.parameters.push-image}}"
         - --revision-hash
         - "{{inputs.parameters.revision}}"
-        - --revision-ref
-        - "{{inputs.parameters.revision-ref}}"
-        - --dockerfile
-        - "{{inputs.parameters.dockerfile-path}}"
-        - --docker-context-dir
-        - "{{inputs.parameters.docker-context-dir}}"
         - --image-registry
         - "{{inputs.parameters.image-registry}}"
         - --image-repo
         - "{{inputs.parameters.image-repo}}"
         - --dockerfile-dir
         - "{{inputs.parameters.dockerfile-dir}}"
-        - --status-file
-        - /workspace/jettison-deploy-step-status.txt
-        - --artifacts-dir
-        - /artifacts
-        - --num-artifacts
-        - "{{inputs.parameters.num-artifacts}}"
         # Rootless BuildKit depends on the security context. See:
         # https://github.com/moby/buildkit/blob/master/examples/kubernetes/job.rootless.yaml
         securityContext:
@@ -254,15 +175,15 @@ spec:
         - name: buildkit-cache
           mountPath: /home/user/.local/share
       volumeMounts:
-      - name: docker-build-commit-workspace
+      - name: docker-build-workspace
         mountPath: /workspace
-      - name: docker-build-commit-artifacts
+      - name: docker-build-artifacts
         mountPath: /artifacts
     # Mount the configuration so we can push the image.
     volumes:
-    - name: docker-build-commit-workspace
+    - name: docker-build-workspace
       emptyDir: {}
-    - name: docker-build-commit-artifacts
+    - name: docker-build-artifacts
       emptyDir: {}
     - name: docker-config
       secret:

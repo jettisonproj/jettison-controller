@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jettisonproj/jettison-controller/internal/workflowtemplates"
@@ -188,152 +189,87 @@ func getWorkflowTemplateDAGTasks(flowTrigger v1alpha1base.BaseTrigger, flowSteps
 	additionalTemplates := []workflowsv1.Template{}
 	for i := range flowSteps {
 		switch step := flowSteps[i].(type) {
-		case *v1alpha1.DockerBuildTestStep:
-			dagTask := workflowsv1.DAGTask{
-				Name: *step.StepName,
-				Arguments: workflowsv1.Arguments{
-					Parameters: []workflowsv1.Parameter{
-						{
-							Name:  "repo",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo}}"),
-						},
-						{
-							Name:  "revision",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-						},
-						{
-							Name:  "dockerfile-path",
-							Value: workflowsv1.AnyStringPtr(*step.DockerfilePath),
-						},
-						{
-							Name:  "docker-context-dir",
-							Value: workflowsv1.AnyStringPtr(*step.DockerContextDir),
-						},
-						{
-							Name:  "revision-ref",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision-ref}}"),
-						},
-						{
-							Name:  "base-revision",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.base-revision}}"),
-						},
-						{
-							Name:  "base-revision-ref",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.base-revision-ref}}"),
-						},
-						{
-							Name:  "num-artifacts",
-							Value: workflowsv1.AnyStringPtr(len(step.Artifacts)),
-						},
-					},
+		case *v1alpha1.DockerBuildStep:
+			dockerBuildParameters := []workflowsv1.Parameter{
+				{
+					Name:  "repo",
+					Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo}}"),
 				},
-				Depends: getDepends(step.DependsOn),
+				{
+					Name:  "revision",
+					Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
+				},
+				{
+					Name:  "revision-ref",
+					Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision-ref}}"),
+				},
+				{
+					Name:  "dockerfile-path",
+					Value: workflowsv1.AnyStringPtr(*step.DockerfilePath),
+				},
+				{
+					Name:  "docker-context-dir",
+					Value: workflowsv1.AnyStringPtr(*step.DockerContextDir),
+				},
+				{
+					Name:  "num-artifacts",
+					Value: workflowsv1.AnyStringPtr(len(step.Artifacts)),
+				},
+				{
+					Name:  "push-image",
+					Value: workflowsv1.AnyStringPtr(strconv.FormatBool(step.PushImage)),
+				},
+				{
+					Name:  "image-repo",
+					Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
+				},
+				{
+					Name:  "dockerfile-dir",
+					Value: workflowsv1.AnyStringPtr(getDockerfileDir(*step.DockerfilePath)),
+				},
 			}
 
-			if len(step.Volumes) == 0 && len(step.VolumeMounts) == 0 && len(step.Artifacts) == 0 {
-				dagTask.TemplateRef = &workflowsv1.TemplateRef{
-					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowTemplates.DockerBuildTestTemplate.Name,
-					ClusterScope: true,
-				}
-				dagTasks = append(dagTasks, dagTask)
-			} else {
-				// From the Workflow, it is not possible to override the volume and
-				// volumeMounts of the WorkflowTemplate, so generate the template here
-				// This should be kept in sync with the workflowtemplates
-				// See: https://github.com/argoproj/argo-workflows/issues/6677
-				template := workflowTemplates.DockerBuildTestTemplate
-				templateName := fmt.Sprintf("%s%d", template.Name, i)
-				template.Name = templateName
-
-				// Override (append) template volumes
-				template.Volumes = slices.Concat(template.Volumes, step.Volumes)
-
-				// Copy container pointer to modify VolumeMounts
-				// The mounts should only be added to the "docker-build-diff-check-pr"
-				// container, to avoid polluting the "docker-build" container
-				templateContainerSetCopy := *template.ContainerSet
-				template.ContainerSet = &templateContainerSetCopy
-
-				templateContainersCopy := make([]workflowsv1.ContainerNode, len(template.ContainerSet.Containers))
-				copy(templateContainersCopy, template.ContainerSet.Containers)
-				template.ContainerSet.Containers = templateContainersCopy
-
-				templateContainerCopy := template.ContainerSet.Containers[0]
-				template.ContainerSet.Containers[0] = templateContainerCopy
-
-				// Override (append) volume mounts
-				template.ContainerSet.Containers[0].VolumeMounts = slices.Concat(
-					template.ContainerSet.Containers[0].VolumeMounts,
-					step.VolumeMounts,
+			switch trigger := flowTrigger.(type) {
+			case *v1alpha1.GiteaPullRequestTrigger, *v1alpha1.GitHubPullRequestTrigger:
+				dockerBuildParameters = append(
+					dockerBuildParameters,
+					workflowsv1.Parameter{
+						Name:  "base-revision",
+						Value: workflowsv1.AnyStringPtr("{{inputs.parameters.base-revision}}"),
+					},
+					workflowsv1.Parameter{
+						Name:  "base-revision-ref",
+						Value: workflowsv1.AnyStringPtr("{{inputs.parameters.base-revision-ref}}"),
+					},
 				)
-
-				// Override (append) artifacts
-				var stepArtifacts []workflowsv1.Artifact
-				for i := range step.Artifacts {
-					stepArtifact := workflowsv1.Artifact{
-						Name: fmt.Sprintf("artifact%d", i),
-						Path: fmt.Sprintf("/artifacts%s", step.Artifacts[i].Path),
-						S3: &workflowsv1.S3Artifact{
-							Key: getArtifactKey(step.Artifacts[i].Key),
-						},
-						Optional: step.Artifacts[i].Optional != nil && *step.Artifacts[i].Optional,
-					}
-					stepArtifacts = append(stepArtifacts, stepArtifact)
-				}
-				template.Outputs.Artifacts = slices.Concat(template.Outputs.Artifacts, stepArtifacts)
-
-				// Add inline template
-				additionalTemplates = append(additionalTemplates, template)
-
-				dagTask.Template = templateName
-				dagTasks = append(dagTasks, dagTask)
+			case *v1alpha1.GiteaPushTrigger, *v1alpha1.GitHubPushTrigger:
+				dockerBuildParameters = append(
+					dockerBuildParameters,
+					workflowsv1.Parameter{
+						Name:  "base-revision",
+						Value: workflowsv1.AnyStringPtr(""),
+					},
+					workflowsv1.Parameter{
+						Name:  "base-revision-ref",
+						Value: workflowsv1.AnyStringPtr(""),
+					},
+				)
+			default:
+				return nil, nil, "", fmt.Errorf("unknown trigger type for DockerBuildStep %s: %T", *step.StepName, trigger)
 			}
-		case *v1alpha1.DockerBuildTestPublishStep:
+
 			dagTask := workflowsv1.DAGTask{
 				Name: *step.StepName,
 				Arguments: workflowsv1.Arguments{
-					Parameters: []workflowsv1.Parameter{
-						{
-							Name:  "repo",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo}}"),
-						},
-						{
-							Name:  "revision",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision}}"),
-						},
-						{
-							Name:  "revision-ref",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision-ref}}"),
-						},
-						{
-							Name:  "dockerfile-path",
-							Value: workflowsv1.AnyStringPtr(*step.DockerfilePath),
-						},
-						{
-							Name:  "docker-context-dir",
-							Value: workflowsv1.AnyStringPtr(*step.DockerContextDir),
-						},
-						{
-							Name:  "image-repo",
-							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.repo-short}}"),
-						},
-						{
-							Name:  "dockerfile-dir",
-							Value: workflowsv1.AnyStringPtr(getDockerfileDir(*step.DockerfilePath)),
-						},
-						{
-							Name:  "num-artifacts",
-							Value: workflowsv1.AnyStringPtr(len(step.Artifacts)),
-						},
-					},
+					Parameters: dockerBuildParameters,
 				},
 				Depends: getDepends(step.DependsOn),
 			}
+
 			if len(step.Volumes) == 0 && len(step.VolumeMounts) == 0 && len(step.Artifacts) == 0 {
 				dagTask.TemplateRef = &workflowsv1.TemplateRef{
 					Name:         workflowTemplates.CICDTemplate.ObjectMeta.Name,
-					Template:     workflowTemplates.DockerBuildTestPublishTemplate.Name,
+					Template:     workflowTemplates.DockerBuildTemplate.Name,
 					ClusterScope: true,
 				}
 				dagTasks = append(dagTasks, dagTask)
@@ -342,7 +278,7 @@ func getWorkflowTemplateDAGTasks(flowTrigger v1alpha1base.BaseTrigger, flowSteps
 				// volumeMounts of the WorkflowTemplate, so generate the template here
 				// This should be kept in sync with the workflowtemplates
 				// See: https://github.com/argoproj/argo-workflows/issues/6677
-				template := workflowTemplates.DockerBuildTestPublishTemplate
+				template := workflowTemplates.DockerBuildTemplate
 				templateName := fmt.Sprintf("%s%d", template.Name, i)
 				template.Name = templateName
 
@@ -350,7 +286,7 @@ func getWorkflowTemplateDAGTasks(flowTrigger v1alpha1base.BaseTrigger, flowSteps
 				template.Volumes = slices.Concat(template.Volumes, step.Volumes)
 
 				// Copy container pointer to modify VolumeMounts
-				// The mounts should only be added to the "docker-build-diff-check-commit"
+				// The mounts should only be added to the "docker-build-diff-check"
 				// container, to avoid polluting the "docker-build" container
 				templateContainerSetCopy := *template.ContainerSet
 				template.ContainerSet = &templateContainerSetCopy
@@ -702,19 +638,13 @@ func getDockerfileDir(dockerfilePath string) string {
 }
 
 // Get the "when" field for the specified step.
-// In the long term, there may be a more efficient solution
 func getWhen(initialStepName string, stepsByName map[string]v1alpha1base.BaseStep) string {
 	initialStep := stepsByName[initialStepName]
 	initialDependsOn := initialStep.GetDependsOn()
 	whenDeps := make([]string, 0, len(initialDependsOn))
 	for _, dependency := range initialDependsOn {
 		switch step := stepsByName[dependency].(type) {
-		case *v1alpha1.DockerBuildTestPublishStep:
-			whenDeps = append(whenDeps, fmt.Sprintf(
-				"{{tasks.%s.outputs.parameters.jettison-deploy-step-status}} != Skipped",
-				*step.StepName,
-			))
-		case *v1alpha1.DockerBuildTestStep:
+		case *v1alpha1.DockerBuildStep:
 			whenDeps = append(whenDeps, fmt.Sprintf(
 				"{{tasks.%s.outputs.parameters.jettison-deploy-step-status}} != Skipped",
 				*step.StepName,

@@ -12,6 +12,6 @@ spec:
     repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo.git"
     # pullRequestEvents: [] # Defaults to opened, reopened, synchronized
   steps:
-  - stepSource: DockerBuildTest
+  - stepSource: DockerBuild
     # dockerfilePath: Dockerfile # Defaults to Dockerfile
     # dockerContextDir: "" # Defaults to "" (root)

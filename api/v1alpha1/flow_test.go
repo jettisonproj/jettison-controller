@@ -105,11 +105,11 @@ func TestFlowPR(t *testing.T) {
 
 			require.Len(t, flowSteps, 1)
 			flowStep := flowSteps[0]
-			require.Equal(t, "DockerBuildTest", flowStep.GetStepSource())
-			require.Equal(t, "DockerBuildTest", flowStep.GetStepName())
+			require.Equal(t, "DockerBuild", flowStep.GetStepSource())
+			require.Equal(t, "DockerBuild", flowStep.GetStepName())
 
-			buildStep, ok := flowStep.(*v1alpha1.DockerBuildTestStep)
-			require.Truef(t, ok, "failed to parse step as *DockerBuildTestStep: %T", flowStep)
+			buildStep, ok := flowStep.(*v1alpha1.DockerBuildStep)
+			require.Truef(t, ok, "failed to parse step as *DockerBuildStep: %T", flowStep)
 			require.Equal(t, tc.expectedDockerfilePath, *buildStep.DockerfilePath)
 			require.Equal(t, tc.expectedDockerfileContextDir, *buildStep.DockerContextDir)
 			require.Equal(t, tc.expectedVolumesLen, len(buildStep.Volumes))
@@ -215,12 +215,12 @@ func TestFlowPush(t *testing.T) {
 			require.Len(t, flowSteps, 4)
 
 			// Step 0 - Build
-			require.Equal(t, "docker-build-test-publish", flowSteps[0].GetStepName())
-			require.Equal(t, "DockerBuildTestPublish", flowSteps[0].GetStepSource())
+			require.Equal(t, "docker-build", flowSteps[0].GetStepName())
+			require.Equal(t, "DockerBuild", flowSteps[0].GetStepSource())
 			require.Empty(t, flowSteps[0].GetDependsOn())
 
-			buildStep, ok := flowSteps[0].(*v1alpha1.DockerBuildTestPublishStep)
-			require.Truef(t, ok, "failed to parse step 0 as *DockerBuildTestPublishStep: %T", flowSteps[0])
+			buildStep, ok := flowSteps[0].(*v1alpha1.DockerBuildStep)
+			require.Truef(t, ok, "failed to parse step 0 as *DockerBuildStep: %T", flowSteps[0])
 			require.Equal(t, tc.expectedDockerfilePath, *buildStep.DockerfilePath)
 			require.Equal(t, tc.expectedDockerfileContextDir, *buildStep.DockerContextDir)
 			require.Equal(t, tc.expectedVolumesLen, len(buildStep.Volumes))
@@ -229,7 +229,7 @@ func TestFlowPush(t *testing.T) {
 			// Step 1 - Dev
 			require.Equal(t, "deploy-to-dev", flowSteps[1].GetStepName())
 			require.Equal(t, "ArgoCD", flowSteps[1].GetStepSource())
-			require.Equal(t, []string{"docker-build-test-publish"}, flowSteps[1].GetDependsOn())
+			require.Equal(t, []string{"docker-build"}, flowSteps[1].GetDependsOn())
 
 			devStep, ok := flowSteps[1].(*v1alpha1.ArgoCDStep)
 			require.Truef(t, ok, "failed to parse step 1 as *ArgoCDStep: %T", flowSteps[1])
@@ -240,7 +240,7 @@ func TestFlowPush(t *testing.T) {
 			// Step 2 - Staging
 			require.Equal(t, "deploy-to-staging", flowSteps[2].GetStepName())
 			require.Equal(t, "ArgoCD", flowSteps[2].GetStepSource())
-			require.Equal(t, []string{"docker-build-test-publish"}, flowSteps[2].GetDependsOn())
+			require.Equal(t, []string{"docker-build"}, flowSteps[2].GetDependsOn())
 
 			stagingStep, ok := flowSteps[2].(*v1alpha1.ArgoCDStep)
 			require.Truef(t, ok, "failed to parse step 2 as *ArgoCDStep: %T", flowSteps[2])
@@ -321,11 +321,11 @@ func TestFlowCreatePR(t *testing.T) {
 
 			// Step 0 - Publish
 			require.Equal(t, "deploy-step-argocd-publish", flowSteps[0].GetStepName())
-			require.Equal(t, "DockerBuildTestPublish", flowSteps[0].GetStepSource())
+			require.Equal(t, "DockerBuild", flowSteps[0].GetStepSource())
 			require.Empty(t, flowSteps[0].GetDependsOn())
 
-			buildStep, ok := flowSteps[0].(*v1alpha1.DockerBuildTestPublishStep)
-			require.Truef(t, ok, "failed to parse step 0 as *DockerBuildTestPublishStep: %T", flowSteps[0])
+			buildStep, ok := flowSteps[0].(*v1alpha1.DockerBuildStep)
+			require.Truef(t, ok, "failed to parse step 0 as *DockerBuildStep: %T", flowSteps[0])
 			require.Equal(t, expectedDockerfilePath, *buildStep.DockerfilePath)
 			require.Equal(t, expectedDockerfileContextDir, *buildStep.DockerContextDir)
 			require.Equal(t, expectedVolumesLen, len(buildStep.Volumes))

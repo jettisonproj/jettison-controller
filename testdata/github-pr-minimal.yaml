@@ -12,6 +12,6 @@ spec:
     repoUrl: "https://github.com/jettisonproj/rollouts-demo.git"
     # pullRequestEvents: [] # Defaults to opened, reopened, synchronize
   steps:
-  - stepSource: DockerBuildTest
+  - stepSource: DockerBuild
     # dockerfilePath: Dockerfile # Defaults to Dockerfile
     # dockerContextDir: "" # Defaults to "" (root)

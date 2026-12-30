@@ -69,7 +69,7 @@ spec:
                         name: cicd-templates
                         template: deploy-step-gitea-status-start
                         clusterScope: true
-                    - name: docker-build-test-publish
+                    - name: docker-build
                       arguments:
                         parameters:
                         - name: repo
@@ -82,15 +82,21 @@ spec:
                           value: "Dockerfile"
                         - name: docker-context-dir
                           value: ""
+                        - name: num-artifacts
+                          value: "0"
+                        - name: push-image
+                          value: "true"
                         - name: image-repo
                           value: "{{inputs.parameters.repo-short}}"
                         - name: dockerfile-dir
                           value: ""
-                        - name: num-artifacts
-                          value: "0"
+                        - name: base-revision
+                          value: ""
+                        - name: base-revision-ref
+                          value: ""
                       templateRef:
                         name: cicd-templates
-                        template: docker-build-test-publish
+                        template: docker-build
                         clusterScope: true
                     - name: deploy-to-dev
                       arguments:
@@ -115,8 +121,8 @@ spec:
                         name: cicd-templates
                         template: deploy-step-argocd-gitea
                         clusterScope: true
-                      depends: docker-build-test-publish.Succeeded
-                      when: "{{tasks.docker-build-test-publish.outputs.parameters.jettison-deploy-step-status}} != Skipped"
+                      depends: docker-build.Succeeded
+                      when: "{{tasks.docker-build.outputs.parameters.jettison-deploy-step-status}} != Skipped"
                     - name: deploy-to-staging
                       arguments:
                         parameters:
@@ -140,8 +146,8 @@ spec:
                         name: cicd-templates
                         template: deploy-step-argocd-gitea
                         clusterScope: true
-                      depends: docker-build-test-publish.Succeeded
-                      when: "{{tasks.docker-build-test-publish.outputs.parameters.jettison-deploy-step-status}} != Skipped"
+                      depends: docker-build.Succeeded
+                      when: "{{tasks.docker-build.outputs.parameters.jettison-deploy-step-status}} != Skipped"
                     - name: deploy-to-prod
                       arguments:
                         parameters:

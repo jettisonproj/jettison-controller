@@ -6,16 +6,14 @@ import (
 
 const (
 	// The available step sources. Should be pascalcased
-	dockerBuildTestStepSource        = "DockerBuildTest"
-	dockerBuildTestPublishStepSource = "DockerBuildTestPublish"
-	argoCDStepSource                 = "ArgoCD"
-	gitHubCreatePrStepSource         = "GitHubCreatePR"
+	dockerBuildStepSource    = "DockerBuild"
+	argoCDStepSource         = "ArgoCD"
+	gitHubCreatePrStepSource = "GitHubCreatePR"
 )
 
 var (
 	stepSources = []string{
-		dockerBuildTestStepSource,
-		dockerBuildTestPublishStepSource,
+		dockerBuildStepSource,
 		argoCDStepSource,
 		gitHubCreatePrStepSource,
 	}
@@ -44,6 +42,11 @@ type BaseStepFields struct {
 	// then this will be set after the step is processed. See:
 	// https://github.com/jettisonproj/jettison-controller/blob/main/api/v1alpha1/flow_processor.go
 	DockerfilePathDep string `json:"-"`
+
+	// If another step depends on this one (or one of this step's dependencies)
+	// to push an image, then this will be set to true after the step is processed. See:
+	// https://github.com/jettisonproj/jettison-controller/blob/main/api/v1alpha1/flow_processor.go
+	PushImage bool `json:"-"`
 }
 
 func (s BaseStepFields) GetStepName() string {
@@ -72,6 +75,14 @@ func (s *BaseStepFields) SetDockerfilePathDep(dockerfilePathDep string) {
 	s.DockerfilePathDep = dockerfilePathDep
 }
 
+func (s BaseStepFields) GetPushImage() bool {
+	return s.PushImage
+}
+
+func (s *BaseStepFields) SetPushImage(pushImage bool) {
+	s.PushImage = pushImage
+}
+
 type DockerBuildArtifact struct {
 	// The path to the build artifact
 	Path string `json:"path"`
@@ -85,24 +96,7 @@ type DockerBuildArtifact struct {
 	Optional *bool `json:"optional,omitzero"`
 }
 
-type DockerBuildTestStep struct {
-	BaseStepFields
-
-	// Optional path to the Dockerfile that will be used for the build.
-	// Defaults to "Dockerfile" or "<DockerContextDir>/Dockerfile"
-	// if DockerContextDir is set
-	// +optional
-	DockerfilePath *string `json:"dockerfilePath,omitzero"`
-	// Optional Docker context directory used for the build.
-	// Defaults to "", which is the root of the repo
-	// +optional
-	DockerContextDir *string `json:"dockerContextDir,omitzero"`
-	// Optional build artifacts to archive.
-	// +optional
-	Artifacts []DockerBuildArtifact `json:"artifacts,omitzero"`
-}
-
-type DockerBuildTestPublishStep struct {
+type DockerBuildStep struct {
 	BaseStepFields
 
 	// Optional path to the Dockerfile that will be used for the build.

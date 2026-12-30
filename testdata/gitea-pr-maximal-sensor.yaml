@@ -73,73 +73,93 @@ spec:
                         clusterScope: true
                         name: cicd-templates
                         template: deploy-step-gitea-status-start
-                    - name: DockerBuildTest
+                    - name: DockerBuild
                       arguments:
                         parameters:
                         - name: repo
                           value: '{{inputs.parameters.repo}}'
                         - name: revision
                           value: '{{inputs.parameters.revision}}'
+                        - name: revision-ref
+                          value: '{{inputs.parameters.revision-ref}}'
                         - name: dockerfile-path
                           value: subdir/Dockerfile
                         - name: docker-context-dir
                           value: subdir
-                        - name: revision-ref
-                          value: '{{inputs.parameters.revision-ref}}'
+                        - name: num-artifacts
+                          value: '2'
+                        - name: push-image
+                          value: "false"
+                        - name: image-repo
+                          value: "{{inputs.parameters.repo-short}}"
+                        - name: dockerfile-dir
+                          value: "/subdir"
                         - name: base-revision
                           value: '{{inputs.parameters.base-revision}}'
                         - name: base-revision-ref
                           value: '{{inputs.parameters.base-revision-ref}}'
-                        - name: num-artifacts
-                          value: '2'
-                      template: docker-build-test0
-                - name: docker-build-test0
+                      template: docker-build0
+                - name: docker-build0
                   inputs:
                     parameters:
                     - name: repo
                     - name: revision
+                    - name: revision-ref
                     - name: dockerfile-path
                     - name: docker-context-dir
-                    - name: revision-ref
+                    - name: num-artifacts
+                    - name: push-image
+                    - name: image-repo
+                    - name: dockerfile-dir
+                    - name: image-registry
+                      value: "ghcr.io/"
                     - name: base-revision
                     - name: base-revision-ref
-                    - name: num-artifacts
                   containerSet:
                     containers:
                     - command:
-                      - "./docker-build-diff-check-pr.sh"
+                      - "./docker-build-diff-check.sh"
                       args:
                       - "{{inputs.parameters.repo}}"
                       - "/workspace"
                       - "{{inputs.parameters.revision}}"
                       - "{{inputs.parameters.revision-ref}}"
-                      - "{{inputs.parameters.base-revision}}"
-                      - "{{inputs.parameters.base-revision-ref}}"
                       - "{{inputs.parameters.dockerfile-path}}"
                       - "{{inputs.parameters.docker-context-dir}}"
                       - "/workspace/jettison-deploy-step-status.txt"
                       - /repo
-                      name: "docker-build-diff-check-pr"
-                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
+                      - "{{inputs.parameters.base-revision}}"
+                      - "{{inputs.parameters.base-revision-ref}}"
+                      name: "docker-build-diff-check"
+                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:27b7027460158b0716715f1dbedadcb8b6e24dde"
                       volumeMounts:
                       - mountPath: /volume-mount-path-1
                         name: volume-mount-1
                     - command:
                       - /home/user/docker-build
                       args:
-                      - pr
                       - --clone-path
                       - /workspace
                       - --dockerfile
-                      - '{{inputs.parameters.dockerfile-path}}'
+                      - "{{inputs.parameters.dockerfile-path}}"
                       - --docker-context-dir
-                      - '{{inputs.parameters.docker-context-dir}}'
+                      - "{{inputs.parameters.docker-context-dir}}"
                       - --status-file
                       - /workspace/jettison-deploy-step-status.txt
                       - --artifacts-dir
                       - /artifacts
                       - --num-artifacts
-                      - '{{inputs.parameters.num-artifacts}}'
+                      - "{{inputs.parameters.num-artifacts}}"
+                      - --push-image
+                      - "{{inputs.parameters.push-image}}"
+                      - --revision-hash
+                      - "{{inputs.parameters.revision}}"
+                      - --image-registry
+                      - "{{inputs.parameters.image-registry}}"
+                      - --image-repo
+                      - "{{inputs.parameters.image-repo}}"
+                      - --dockerfile-dir
+                      - "{{inputs.parameters.dockerfile-dir}}"
                       # Rootless BuildKit depends on the security context. See:
                       # https://github.com/moby/buildkit/blob/master/examples/kubernetes/job.rootless.yaml
                       securityContext:
@@ -153,22 +173,27 @@ spec:
                         runAsUser: 1000
                         runAsGroup: 1000
                       name: "main"
-                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build:eec6bf9415a0ff11549e3ff0499bf526e398d30e"
                       dependencies:
-                      - docker-build-diff-check-pr
+                      - docker-build-diff-check
                       volumeMounts:
+                      - mountPath: /home/user/.docker
+                        name: docker-config
                       - mountPath: /home/user/.local/share
                         name: buildkit-cache
                     volumeMounts:
                     - mountPath: /workspace
-                      name: docker-build-pr-workspace
+                      name: docker-build-workspace
                     - mountPath: /artifacts
-                      name: docker-build-pr-artifacts
+                      name: docker-build-artifacts
                   volumes:
-                  - name: docker-build-pr-workspace
+                  - name: docker-build-workspace
                     emptyDir: {}
-                  - name: docker-build-pr-artifacts
+                  - name: docker-build-artifacts
                     emptyDir: {}
+                  - name: docker-config
+                    secret:
+                      secretName: regcred
                   - name: buildkit-cache
                     persistentVolumeClaim:
                       claimName: buildkit-cache-pvc

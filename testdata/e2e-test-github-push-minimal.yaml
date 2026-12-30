@@ -13,7 +13,7 @@ spec:
     repoUrl: "https://github.com/jettisonproj/rollouts-demo.git"
     # baseRef: "main" # Defaults to main
   steps:
-  - stepName: docker-build-test-publish
-    stepSource: DockerBuildTestPublish
+  - stepName: docker-build
+    stepSource: DockerBuild
     # dockerfilePath: Dockerfile # Defaults to Dockerfile
     # dockerContextDir: "" # Defaults to "" (root)

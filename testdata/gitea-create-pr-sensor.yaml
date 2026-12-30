@@ -69,17 +69,23 @@ spec:
                         value: argocd/Dockerfile
                       - name: docker-context-dir
                         value: argocd
+                      - name: num-artifacts
+                        value: '0'
+                      - name: push-image
+                        value: "true"
                       - name: image-repo
                         value: '{{inputs.parameters.repo-short}}'
                       - name: dockerfile-dir
                         value: /argocd
-                      - name: num-artifacts
-                        value: '0'
+                      - name: base-revision
+                        value: ""
+                      - name: base-revision-ref
+                        value: ""
                     name: deploy-step-argocd-publish
                     templateRef:
                       clusterScope: true
                       name: cicd-templates
-                      template: docker-build-test-publish
+                      template: docker-build
                   - arguments:
                       parameters:
                       - name: target-repo

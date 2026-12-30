@@ -14,7 +14,7 @@ spec:
     # baseRef: "main" # Defaults to main
   steps:
   - stepName: deploy-step-argocd-publish
-    stepSource: DockerBuildTestPublish
+    stepSource: DockerBuild
     dockerContextDir: "argocd" # Defaults to "" (root)
     # dockerfilePath: Dockerfile # Defaults to <dockerContextDir>/Dockerfile
   - stepName: deploy-step-argocd-bump
