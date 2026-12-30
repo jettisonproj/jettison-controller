@@ -109,7 +109,7 @@ spec:
     containerSet:
       containers:
       - name: docker-build-diff-check-pr
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
+        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:27b7027460158b0716715f1dbedadcb8b6e24dde"
         command:
         - "./docker-build-diff-check-pr.sh"
         args:
@@ -194,7 +194,7 @@ spec:
     containerSet:
       containers:
       - name: docker-build-diff-check-commit
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
+        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:27b7027460158b0716715f1dbedadcb8b6e24dde"
         command:
         - "./docker-build-diff-check-commit.sh"
         args:

@@ -204,7 +204,7 @@ spec:
                       - "{{inputs.parameters.docker-context-dir}}"
                       - "/workspace/jettison-deploy-step-status.txt"
                       - "/repo"
-                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779"
+                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:27b7027460158b0716715f1dbedadcb8b6e24dde"
                       name: "docker-build-diff-check-commit"
                       volumeMounts:
                       - mountPath: /volume-mount-path-1
