@@ -49,14 +49,39 @@ func preProcessFlowSteps(steps []v1alpha1base.BaseStep) error {
 		}
 	}
 
-	// Set the DockerfilePathDep for the steps
+	err := propagateDockerfilePathDep(
+		stepsByName,
+		reverseDepsByName,
+		steps,
+	)
+	if err != nil {
+		return fmt.Errorf("failed while propagating DockerfilePathDep: %s", err)
+	}
+
+	err = propagatePushImage(
+		stepsByName,
+		steps,
+	)
+	if err != nil {
+		return fmt.Errorf("failed while propagating PushImage: %s", err)
+	}
+	return nil
+}
+
+// Set the DockerfilePathDep for the steps
+func propagateDockerfilePathDep(
+	stepsByName map[string]v1alpha1base.BaseStep,
+	reverseDepsByName map[string][]string,
+	steps []v1alpha1base.BaseStep,
+) error {
 	// First, find the steps providing the DockerfilePathDep
 	var stepsWithDockerfilePathDep []stepAndDockerfilePathDep
 	for i := range steps {
 		switch step := steps[i].(type) {
-		case *DockerBuildTestPublishStep:
+		case *DockerBuildStep:
 			stepName := step.GetStepName()
 			dockerfilePathDep := *step.DockerfilePath
+			step.SetDockerfilePathDep(dockerfilePathDep)
 			reverseDeps := reverseDepsByName[stepName]
 			for j := range reverseDeps {
 				reverseDep := reverseDeps[j]
@@ -79,14 +104,14 @@ func preProcessFlowSteps(steps []v1alpha1base.BaseStep) error {
 
 		stepName := stepWithDockerfilePathDep.stepName
 		if visited[stepName] {
-			return fmt.Errorf("detected cycle in step dependencies at %s", stepName)
+			return fmt.Errorf("detected cycle for DockerfilePathDep in step dependencies at %s", stepName)
 		}
 		visited[stepName] = true
 		dockerfilePathDep := stepWithDockerfilePathDep.dockerfilePathDep
 		step := stepsByName[stepName]
 		switch step.(type) {
-		case *DockerBuildTestPublishStep:
-			return fmt.Errorf("DockerBuildTestPublishStep cannot depend on dockerfile path dep at %s", stepName)
+		case *DockerBuildStep:
+			return fmt.Errorf("DockerBuildStep cannot depend on dockerfile path dep at %s", stepName)
 		default:
 			if step.GetDockerfilePathDep() != "" {
 				return fmt.Errorf("detected conflict for dockerfile path dep at %s", stepName)
@@ -112,4 +137,56 @@ func preProcessFlowSteps(steps []v1alpha1base.BaseStep) error {
 type stepAndDockerfilePathDep struct {
 	stepName          string
 	dockerfilePathDep string
+}
+
+// Set the PushImage for the steps
+func propagatePushImage(
+	stepsByName map[string]v1alpha1base.BaseStep,
+	steps []v1alpha1base.BaseStep,
+) error {
+	// First, find the steps providing the PushImage
+	var stepsWithPushImage []string
+	for i := range steps {
+		switch step := steps[i].(type) {
+		case *ArgoCDStep, *GitHubCreatePrStep:
+			deps := step.GetDependsOn()
+			for j := range deps {
+				dep := deps[j]
+				stepsWithPushImage = append(
+					stepsWithPushImage,
+					dep,
+				)
+			}
+		}
+	}
+
+	// Then, propagate the PushImage to the steps
+	visited := make(map[string]bool)
+	for len(stepsWithPushImage) > 0 {
+		stepWithPushImage := stepsWithPushImage[0]
+		stepsWithPushImage = stepsWithPushImage[1:]
+
+		if visited[stepWithPushImage] {
+			// steps that require an image may depend on each other (e.g. prod depends on staging)
+			// skip an already visited step for this reason
+			continue
+		}
+		visited[stepWithPushImage] = true
+
+		step := stepsByName[stepWithPushImage]
+		if step.GetPushImage() {
+			return fmt.Errorf("detected conflict for push image at %s", stepWithPushImage)
+		}
+		step.SetPushImage(true)
+		deps := step.GetDependsOn()
+		for j := range deps {
+			dep := deps[j]
+			stepsWithPushImage = append(
+				stepsWithPushImage,
+				dep,
+			)
+		}
+	}
+
+	return nil
 }

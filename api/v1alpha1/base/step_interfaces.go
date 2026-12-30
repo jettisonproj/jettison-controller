@@ -19,4 +19,11 @@ type BaseStep interface {
 	// Set the DockerfilePathDep. This can happen when the step is processed. See:
 	// https://github.com/jettisonproj/jettison-controller/blob/main/api/v1alpha1/flow_processor.go
 	SetDockerfilePathDep(string)
+	// If another step depends on this one (or one of this step's dependencies)
+	// to push an image, then this will be set to true after the step is processed. See:
+	// https://github.com/jettisonproj/jettison-controller/blob/main/api/v1alpha1/flow_processor.go
+	GetPushImage() bool
+	// Set the PushImage. This can happen when the step is processed. See:
+	// https://github.com/jettisonproj/jettison-controller/blob/main/api/v1alpha1/flow_processor.go
+	SetPushImage(bool)
 }

@@ -13,8 +13,8 @@ spec:
     repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo.git"
     baseRef: "master"
   steps:
-  - stepName: docker-build-test-publish
-    stepSource: DockerBuildTestPublish
+  - stepName: docker-build
+    stepSource: DockerBuild
     dockerfilePath: "subdir/Dockerfile"
     dockerContextDir: "subdir"
     volumeMounts:
@@ -37,14 +37,14 @@ spec:
     repoPath: "dev"
     baseRef: "master"
     dependsOn:
-    - docker-build-test-publish
+    - docker-build
   - stepName: deploy-to-staging
     stepSource: ArgoCD
     repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git"
     repoPath: "staging"
     baseRef: "master"
     dependsOn:
-      - docker-build-test-publish
+      - docker-build
   - stepName: deploy-to-prod
     stepSource: ArgoCD
     repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git"

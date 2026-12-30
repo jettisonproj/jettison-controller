@@ -65,15 +65,7 @@ func (f *Flow) applyDefaults(baseTrigger v1alpha1base.BaseTrigger, steps []v1alp
 	for i := range steps {
 		steps[i].ApplyDefaults()
 		switch step := steps[i].(type) {
-		case *DockerBuildTestStep:
-			if step.DockerContextDir == nil {
-				step.DockerContextDir = new(defaultDockerContextDir)
-			}
-
-			if step.DockerfilePath == nil {
-				step.DockerfilePath = getDefaultDockerfilePath(*step.DockerContextDir)
-			}
-		case *DockerBuildTestPublishStep:
+		case *DockerBuildStep:
 			if step.DockerContextDir == nil {
 				step.DockerContextDir = new(defaultDockerContextDir)
 			}

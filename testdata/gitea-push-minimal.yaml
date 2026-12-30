@@ -13,8 +13,8 @@ spec:
     repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo.git"
     # baseRef: "main" # Defaults to main
   steps:
-  - stepName: docker-build-test-publish
-    stepSource: DockerBuildTestPublish
+  - stepName: docker-build
+    stepSource: DockerBuild
     # dockerfilePath: Dockerfile # Defaults to Dockerfile
     # dockerContextDir: "" # Defaults to "" (root)
   - stepName: deploy-to-dev
@@ -23,14 +23,14 @@ spec:
     repoPath: "dev"
     # baseRef: "main" # Defaults to main
     dependsOn:
-    - docker-build-test-publish
+    - docker-build
   - stepName: deploy-to-staging
     stepSource: ArgoCD
     repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git"
     repoPath: "staging"
     # baseRef: "main" # Defaults to main
     dependsOn:
-      - docker-build-test-publish
+      - docker-build
   - stepName: deploy-to-prod
     stepSource: ArgoCD
     repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo-argo-configs.git"

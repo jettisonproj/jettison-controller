@@ -75,28 +75,34 @@ spec:
                         name: cicd-templates
                         template: deploy-step-gitea-status-start
                         clusterScope: true
-                    - name: DockerBuildTest
+                    - name: DockerBuild
                       arguments:
                         parameters:
                         - name: repo
                           value: "{{inputs.parameters.repo}}"
                         - name: revision
                           value: "{{inputs.parameters.revision}}"
+                        - name: revision-ref
+                          value: "{{inputs.parameters.revision-ref}}"
                         - name: dockerfile-path
                           value: "Dockerfile"
                         - name: docker-context-dir
                           value: ""
-                        - name: revision-ref
-                          value: "{{inputs.parameters.revision-ref}}"
+                        - name: num-artifacts
+                          value: "0"
+                        - name: push-image
+                          value: "false"
+                        - name: image-repo
+                          value: "{{inputs.parameters.repo-short}}"
+                        - name: dockerfile-dir
+                          value: ""
                         - name: base-revision
                           value: "{{inputs.parameters.base-revision}}"
                         - name: base-revision-ref
                           value: "{{inputs.parameters.base-revision-ref}}"
-                        - name: num-artifacts
-                          value: "0"
                       templateRef:
                         name: cicd-templates
-                        template: docker-build-test
+                        template: docker-build
                         clusterScope: true
                 entrypoint: main
                 arguments:
