@@ -31,17 +31,16 @@ var (
 )
 
 type WorkflowTemplates struct {
-	GitHubCheckStartTemplate       workflowsv1.Template
-	GiteaStatusStartTemplate       workflowsv1.Template
-	DockerBuildTestTemplate        workflowsv1.Template
-	DockerBuildTestPublishTemplate workflowsv1.Template
-	ArgoCDGithubTemplate           workflowsv1.Template
-	ArgoCDGiteaTemplate            workflowsv1.Template
-	GitHubCreatePrTemplate         workflowsv1.Template
-	GiteaCreatePrTemplate          workflowsv1.Template
-	GitHubCheckCompleteTemplate    workflowsv1.Template
-	GiteaCheckCompleteTemplate     workflowsv1.Template
-	CICDTemplate                   workflowsv1.ClusterWorkflowTemplate
+	GitHubCheckStartTemplate    workflowsv1.Template
+	GiteaStatusStartTemplate    workflowsv1.Template
+	DockerBuildTemplate         workflowsv1.Template
+	ArgoCDGithubTemplate        workflowsv1.Template
+	ArgoCDGiteaTemplate         workflowsv1.Template
+	GitHubCreatePrTemplate      workflowsv1.Template
+	GiteaCreatePrTemplate       workflowsv1.Template
+	GitHubCheckCompleteTemplate workflowsv1.Template
+	GiteaCheckCompleteTemplate  workflowsv1.Template
+	CICDTemplate                workflowsv1.ClusterWorkflowTemplate
 }
 
 func NewWorkflowTemplates(
@@ -61,12 +60,12 @@ func NewWorkflowTemplates(
 	)
 	// Deploy Step Image for Docker Build Diff Check
 	deployStepsDockerBuildDiffCheckImage := fmt.Sprintf(
-		"%sjettisonproj/deploy-steps/docker-build-diff-check:80350e17cf120912044e00c26187923a27007779",
+		"%sjettisonproj/deploy-steps/docker-build-diff-check:27b7027460158b0716715f1dbedadcb8b6e24dde",
 		imageRegistry,
 	)
 	// Deploy Step Image for Docker Build
 	deployStepsDockerBuildImage := fmt.Sprintf(
-		"%sjettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09",
+		"%sjettisonproj/deploy-steps/docker-build:eec6bf9415a0ff11549e3ff0499bf526e398d30e",
 		imageRegistry,
 	)
 	// Deploy Step Image for GitHub PR Creation
@@ -224,10 +223,10 @@ func NewWorkflowTemplates(
 		},
 	}
 
-	// docker-build-test
-	// Useful for PR triggers. Will run the image build, but skips publishing it
-	dockerBuildTestTemplate := workflowsv1.Template{
-		Name: "docker-build-test",
+	// docker-build
+	// Will run the image build and optionally publish it
+	dockerBuildTemplate := workflowsv1.Template{
+		Name: "docker-build",
 		Inputs: workflowsv1.Inputs{
 			Parameters: []workflowsv1.Parameter{
 				//  repo - the repo that will be cloned
@@ -238,6 +237,10 @@ func NewWorkflowTemplates(
 				{
 					Name: "revision",
 				},
+				// revision-ref - the revision ref that will be used locally
+				{
+					Name: "revision-ref",
+				},
 				// dockerfile-path - the path to the Dockerfile which will be built
 				{
 					Name: "dockerfile-path",
@@ -246,160 +249,14 @@ func NewWorkflowTemplates(
 				//                      used for the build
 				{
 					Name: "docker-context-dir",
-				},
-				// revision-ref - the revision ref that will be used locally
-				{
-					Name: "revision-ref",
-				},
-				// base-revision - the base revision or commit sha for the change
-				{
-					Name: "base-revision",
-				},
-				// base-revision-ref - the base revision ref that will be used locally
-				{
-					Name: "base-revision-ref",
 				},
 				// num-artifacts - the number of expected artifacts
 				{
 					Name: "num-artifacts",
 				},
-			},
-		},
-		ContainerSet: &workflowsv1.ContainerSetTemplate{
-			Containers: []workflowsv1.ContainerNode{
+				// push-image - whether to push the images to the registry
 				{
-					Name:  "docker-build-diff-check-pr",
-					Image: deployStepsDockerBuildDiffCheckImage,
-					Command: []string{
-						"./docker-build-diff-check-pr.sh",
-					},
-					Args: []string{
-						"{{inputs.parameters.repo}}",
-						"/workspace",
-						"{{inputs.parameters.revision}}",
-						"{{inputs.parameters.revision-ref}}",
-						"{{inputs.parameters.base-revision}}",
-						"{{inputs.parameters.base-revision-ref}}",
-						"{{inputs.parameters.dockerfile-path}}",
-						"{{inputs.parameters.docker-context-dir}}",
-						"/workspace/jettison-deploy-step-status.txt",
-						"/repo",
-					},
-				},
-				{
-					Name:  "main",
-					Image: deployStepsDockerBuildImage,
-					Command: []string{
-						"/home/user/docker-build",
-					},
-					Args: []string{
-						"pr",
-						"--clone-path",
-						"/workspace",
-						"--dockerfile",
-						"{{inputs.parameters.dockerfile-path}}",
-						"--docker-context-dir",
-						"{{inputs.parameters.docker-context-dir}}",
-						"--status-file",
-						"/workspace/jettison-deploy-step-status.txt",
-						"--artifacts-dir",
-						"/artifacts",
-						"--num-artifacts",
-						"{{inputs.parameters.num-artifacts}}",
-					},
-					SecurityContext: &corev1.SecurityContext{
-						RunAsUser:  &buildKitUid,
-						RunAsGroup: &buildKitGid,
-						SeccompProfile: &corev1.SeccompProfile{
-							Type: corev1.SeccompProfileTypeUnconfined,
-						},
-						AppArmorProfile: &corev1.AppArmorProfile{
-							Type: corev1.AppArmorProfileTypeUnconfined,
-						},
-					},
-					VolumeMounts: []corev1.VolumeMount{
-						// Mount the BuildKit cache in case a build is needed
-						{
-							Name:      "buildkit-cache",
-							MountPath: "/home/user/.local/share",
-						},
-					},
-					Dependencies: []string{"docker-build-diff-check-pr"},
-				},
-			},
-			VolumeMounts: []corev1.VolumeMount{
-				// Mount the shared repo workspace between the docker-build steps
-				{
-					Name:      "docker-build-pr-workspace",
-					MountPath: "/workspace",
-				},
-				// Mount the shared test artifacts dir between the docker-build steps
-				{
-					Name:      "docker-build-pr-artifacts",
-					MountPath: "/artifacts",
-				},
-			},
-		},
-		Volumes: []corev1.Volume{
-			// Create a volume to share a repo workspace between the docker-build steps
-			{
-				Name:     "docker-build-pr-workspace",
-				EmptyDir: &corev1.EmptyDirVolumeSource{},
-			},
-			// Create a volume to share test artifacts between the docker-build steps
-			{
-				Name:     "docker-build-pr-artifacts",
-				EmptyDir: &corev1.EmptyDirVolumeSource{},
-			},
-			// Use a pre-created volume to re-use the build cache between runs
-			{
-				Name: "buildkit-cache",
-				PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{
-					ClaimName: "buildkit-cache-pvc",
-				},
-			},
-		},
-		// export the jettison-deploy-step-status to distinguish a "Skipped" docker build
-		// which can cause further steps to be skipped
-		// it can be accessed under the object: {tasks.<task-name>.outputs.parameters.jettison-deploy-step-status}}
-		Outputs: workflowsv1.Outputs{
-			Parameters: []workflowsv1.Parameter{
-				{
-					Name: "jettison-deploy-step-status",
-					ValueFrom: &workflowsv1.ValueFrom{
-						Path: "/workspace/jettison-deploy-step-status.txt",
-					},
-				},
-			},
-		},
-	}
-
-	// docker-build-test-publish
-	// Useful for commit triggers. Will run and publish the image build
-	dockerBuildTestPublishTemplate := workflowsv1.Template{
-		Name: "docker-build-test-publish",
-		Inputs: workflowsv1.Inputs{
-			Parameters: []workflowsv1.Parameter{
-				//  repo - the repo that will be cloned
-				{
-					Name: "repo",
-				},
-				// revision - the revision or commit sha that will be checked out
-				{
-					Name: "revision",
-				},
-				// revision-ref - the revision ref that will be used locally
-				{
-					Name: "revision-ref",
-				},
-				// dockerfile-path - the path to the Dockerfile which will be built
-				{
-					Name: "dockerfile-path",
-				},
-				// docker-context-dir - the path to the docker context dir that will be
-				//                      used for the build
-				{
-					Name: "docker-context-dir",
+					Name: "push-image",
 				},
 				// image-repo - the image repo prefix used to publish the image to
 				{
@@ -414,19 +271,23 @@ func NewWorkflowTemplates(
 					Name:  "image-registry",
 					Value: workflowsv1.AnyStringPtr(imageRegistry),
 				},
-				// num-artifacts - the number of expected artifacts
+				// base-revision - the base revision or commit sha for the change
 				{
-					Name: "num-artifacts",
+					Name: "base-revision",
+				},
+				// base-revision-ref - the base revision ref that will be used locally
+				{
+					Name: "base-revision-ref",
 				},
 			},
 		},
 		ContainerSet: &workflowsv1.ContainerSetTemplate{
 			Containers: []workflowsv1.ContainerNode{
 				{
-					Name:  "docker-build-diff-check-commit",
+					Name:  "docker-build-diff-check",
 					Image: deployStepsDockerBuildDiffCheckImage,
 					Command: []string{
-						"./docker-build-diff-check-commit.sh",
+						"./docker-build-diff-check.sh",
 					},
 					Args: []string{
 						"{{inputs.parameters.repo}}",
@@ -437,6 +298,8 @@ func NewWorkflowTemplates(
 						"{{inputs.parameters.docker-context-dir}}",
 						"/workspace/jettison-deploy-step-status.txt",
 						"/repo",
+						"{{inputs.parameters.base-revision}}",
+						"{{inputs.parameters.base-revision-ref}}",
 					},
 				},
 				{
@@ -446,29 +309,17 @@ func NewWorkflowTemplates(
 						"/home/user/docker-build",
 					},
 					Args: []string{
-						"commit",
-						"--clone-path",
-						"/workspace",
-						"--revision-hash",
-						"{{inputs.parameters.revision}}",
-						"--revision-ref",
-						"{{inputs.parameters.revision-ref}}",
-						"--dockerfile",
-						"{{inputs.parameters.dockerfile-path}}",
-						"--docker-context-dir",
-						"{{inputs.parameters.docker-context-dir}}",
-						"--image-registry",
-						"{{inputs.parameters.image-registry}}",
-						"--image-repo",
-						"{{inputs.parameters.image-repo}}",
-						"--dockerfile-dir",
-						"{{inputs.parameters.dockerfile-dir}}",
-						"--status-file",
-						"/workspace/jettison-deploy-step-status.txt",
-						"--artifacts-dir",
-						"/artifacts",
-						"--num-artifacts",
-						"{{inputs.parameters.num-artifacts}}",
+						"--clone-path", "/workspace",
+						"--dockerfile", "{{inputs.parameters.dockerfile-path}}",
+						"--docker-context-dir", "{{inputs.parameters.docker-context-dir}}",
+						"--status-file", "/workspace/jettison-deploy-step-status.txt",
+						"--artifacts-dir", "/artifacts",
+						"--num-artifacts", "{{inputs.parameters.num-artifacts}}",
+						"--push-image", "{{inputs.parameters.push-image}}",
+						"--revision-hash", "{{inputs.parameters.revision}}",
+						"--image-registry", "{{inputs.parameters.image-registry}}",
+						"--image-repo", "{{inputs.parameters.image-repo}}",
+						"--dockerfile-dir", "{{inputs.parameters.dockerfile-dir}}",
 					},
 					SecurityContext: &corev1.SecurityContext{
 						RunAsUser:  &buildKitUid,
@@ -481,8 +332,8 @@ func NewWorkflowTemplates(
 						},
 					},
 					VolumeMounts: []corev1.VolumeMount{
+						// Mount the configuration so we can push the docker image
 						{
-							// Mount the configuration so we can push the docker image
 							Name:      "docker-config",
 							MountPath: "/home/user/.docker",
 						},
@@ -492,18 +343,18 @@ func NewWorkflowTemplates(
 							MountPath: "/home/user/.local/share",
 						},
 					},
-					Dependencies: []string{"docker-build-diff-check-commit"},
+					Dependencies: []string{"docker-build-diff-check"},
 				},
 			},
 			VolumeMounts: []corev1.VolumeMount{
 				// Mount the shared repo workspace between the docker-build steps
 				{
-					Name:      "docker-build-commit-workspace",
+					Name:      "docker-build-workspace",
 					MountPath: "/workspace",
 				},
-				// Mount the shared test artifacts between the docker-build steps
+				// Mount the shared test artifacts dir between the docker-build steps
 				{
-					Name:      "docker-build-commit-artifacts",
+					Name:      "docker-build-artifacts",
 					MountPath: "/artifacts",
 				},
 			},
@@ -511,12 +362,12 @@ func NewWorkflowTemplates(
 		Volumes: []corev1.Volume{
 			// Create a volume to share a repo workspace between the docker-build steps
 			{
-				Name:     "docker-build-commit-workspace",
+				Name:     "docker-build-workspace",
 				EmptyDir: &corev1.EmptyDirVolumeSource{},
 			},
 			// Create a volume to share test artifacts between the docker-build steps
 			{
-				Name:     "docker-build-commit-artifacts",
+				Name:     "docker-build-artifacts",
 				EmptyDir: &corev1.EmptyDirVolumeSource{},
 			},
 			// Mount the configuration so we can push the docker image
@@ -1153,25 +1004,20 @@ func NewWorkflowTemplates(
 	if len(dockerBuildArgs) > 0 {
 		appendDockerBuildArgs(
 			dockerBuildArgs,
-			&dockerBuildTestTemplate.ContainerSet.Containers[1].Args,
-		)
-		appendDockerBuildArgs(
-			dockerBuildArgs,
-			&dockerBuildTestPublishTemplate.ContainerSet.Containers[1].Args,
+			&dockerBuildTemplate.ContainerSet.Containers[1].Args,
 		)
 	}
 
 	return WorkflowTemplates{
-		GitHubCheckStartTemplate:       githubCheckStartTemplate,
-		GiteaStatusStartTemplate:       giteaStatusStartTemplate,
-		DockerBuildTestTemplate:        dockerBuildTestTemplate,
-		DockerBuildTestPublishTemplate: dockerBuildTestPublishTemplate,
-		ArgoCDGithubTemplate:           argoCDGithubTemplate,
-		ArgoCDGiteaTemplate:            argoCDGiteaTemplate,
-		GitHubCreatePrTemplate:         githubCreatePrTemplate,
-		GiteaCreatePrTemplate:          giteaCreatePrTemplate,
-		GiteaCheckCompleteTemplate:     giteaCheckCompleteTemplate,
-		GitHubCheckCompleteTemplate:    githubCheckCompleteTemplate,
+		GitHubCheckStartTemplate:    githubCheckStartTemplate,
+		GiteaStatusStartTemplate:    giteaStatusStartTemplate,
+		DockerBuildTemplate:         dockerBuildTemplate,
+		ArgoCDGithubTemplate:        argoCDGithubTemplate,
+		ArgoCDGiteaTemplate:         argoCDGiteaTemplate,
+		GitHubCreatePrTemplate:      githubCreatePrTemplate,
+		GiteaCreatePrTemplate:       giteaCreatePrTemplate,
+		GiteaCheckCompleteTemplate:  giteaCheckCompleteTemplate,
+		GitHubCheckCompleteTemplate: githubCheckCompleteTemplate,
 
 		CICDTemplate: workflowsv1.ClusterWorkflowTemplate{
 			Kind:       workflows.ClusterWorkflowTemplateKind,
@@ -1181,8 +1027,7 @@ func NewWorkflowTemplates(
 				Templates: []workflowsv1.Template{
 					githubCheckStartTemplate,
 					giteaStatusStartTemplate,
-					dockerBuildTestTemplate,
-					dockerBuildTestPublishTemplate,
+					dockerBuildTemplate,
 					argoCDGithubTemplate,
 					argoCDGiteaTemplate,
 					githubCreatePrTemplate,

@@ -72,18 +72,12 @@ func parseStep(rawStep RawMessage) (v1alpha1base.BaseStep, error) {
 	}
 
 	switch baseStep.StepSource {
-	case dockerBuildTestStepSource:
-		dockerBuildTestStep := DockerBuildTestStep{}
-		if err := json.Unmarshal(rawStep.RawMessage, &dockerBuildTestStep); err != nil {
-			return nil, fmt.Errorf("failed to parse DockerBuildTestStep: %s", err)
+	case dockerBuildStepSource:
+		dockerBuildStep := DockerBuildStep{}
+		if err := json.Unmarshal(rawStep.RawMessage, &dockerBuildStep); err != nil {
+			return nil, fmt.Errorf("failed to parse DockerBuildStep: %s", err)
 		}
-		return &dockerBuildTestStep, nil
-	case dockerBuildTestPublishStepSource:
-		dockerBuildTestPublishStep := DockerBuildTestPublishStep{}
-		if err := json.Unmarshal(rawStep.RawMessage, &dockerBuildTestPublishStep); err != nil {
-			return nil, fmt.Errorf("failed to parse DockerBuildTestPublishStep: %s", err)
-		}
-		return &dockerBuildTestPublishStep, nil
+		return &dockerBuildStep, nil
 	case argoCDStepSource:
 		argoCDStep := ArgoCDStep{}
 		if err := json.Unmarshal(rawStep.RawMessage, &argoCDStep); err != nil {

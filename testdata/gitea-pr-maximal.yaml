@@ -12,7 +12,7 @@ spec:
     repoUrl: "http://gitea.gitea:3000/jettisonproj/rollouts-demo.git"
     pullRequestEvents: ["opened"]
   steps:
-  - stepSource: DockerBuildTest
+  - stepSource: DockerBuild
     dockerfilePath: subdir/Dockerfile
     dockerContextDir: "subdir"
     volumeMounts:

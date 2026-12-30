@@ -44,7 +44,7 @@ The core pattern is: a user creates a `Flow` resource, and the FlowReconciler ge
 ```
 Flow CR
   ├── triggers (GitHub PR/Push) → Argo Events EventSource + Sensor
-  └── steps (DockerBuildTest, DockerBuildTestPublish, ArgoCD) → Argo Workflows + Argo CD Applications/AppProjects
+  └── steps (DockerBuild, ArgoCD) → Argo Workflows + Argo CD Applications/AppProjects
 ```
 
 ### Key Components
