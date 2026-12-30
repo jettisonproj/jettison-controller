@@ -194,7 +194,9 @@ func (s *FlowWatcher) sendInitialFlows(conn *WebConn, wg *sync.WaitGroup) {
 		return
 	}
 
-	s.sendConn(conn, flows)
+	if len(flows.Items) > 0 {
+		s.sendConn(conn, flows)
+	}
 }
 
 func (s *FlowWatcher) sendInitialApplications(conn *WebConn, wg *sync.WaitGroup) {
@@ -214,7 +216,9 @@ func (s *FlowWatcher) sendInitialApplications(conn *WebConn, wg *sync.WaitGroup)
 		return
 	}
 
-	s.sendConn(conn, applications)
+	if len(applications.Items) > 0 {
+		s.sendConn(conn, applications)
+	}
 }
 
 func (s *FlowWatcher) sendInitialRollouts(conn *WebConn, wg *sync.WaitGroup) {
@@ -234,7 +238,9 @@ func (s *FlowWatcher) sendInitialRollouts(conn *WebConn, wg *sync.WaitGroup) {
 		return
 	}
 
-	s.sendConn(conn, rollouts)
+	if len(rollouts.Items) > 0 {
+		s.sendConn(conn, rollouts)
+	}
 }
 
 func (s *FlowWatcher) sendInitialWorkflows(conn *WebConn, wg *sync.WaitGroup) {
@@ -256,7 +262,9 @@ func (s *FlowWatcher) sendInitialWorkflows(conn *WebConn, wg *sync.WaitGroup) {
 
 	workflows.Items = slices.Concat(s.mysqlWorkflows, workflows.Items)
 
-	s.sendConn(conn, workflows)
+	if len(workflows.Items) > 0 {
+		s.sendConn(conn, workflows)
+	}
 }
 
 func (s *FlowWatcher) writeConn(conn *WebConn) {
