@@ -153,7 +153,7 @@ spec:
                         runAsUser: 1000
                         runAsGroup: 1000
                       name: "main"
-                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build:7a612a7ee30f7f0c935dd4b18998799b0b915b09"
+                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build:eec6bf9415a0ff11549e3ff0499bf526e398d30e"
                       dependencies:
                       - docker-build-diff-check-pr
                       volumeMounts:
