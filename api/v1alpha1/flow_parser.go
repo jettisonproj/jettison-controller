@@ -84,6 +84,12 @@ func parseStep(rawStep RawMessage) (v1alpha1base.BaseStep, error) {
 			return nil, fmt.Errorf("failed to parse ArgoCDStep: %s", err)
 		}
 		return &argoCDStep, nil
+	case previewEnvStepSource:
+		previewEnvStep := PreviewEnvStep{}
+		if err := json.Unmarshal(rawStep.RawMessage, &previewEnvStep); err != nil {
+			return nil, fmt.Errorf("failed to parse PreviewEnvStep: %s", err)
+		}
+		return &previewEnvStep, nil
 	case gitHubCreatePrStepSource:
 		gitHubCreatePrStep := GitHubCreatePrStep{}
 		if err := json.Unmarshal(rawStep.RawMessage, &gitHubCreatePrStep); err != nil {

@@ -44,8 +44,11 @@ The core pattern is: a user creates a `Flow` resource, and the FlowReconciler ge
 ```
 Flow CR
   ├── triggers (GitHub PR/Push) → Argo Events EventSource + Sensor
-  └── steps (DockerBuild, ArgoCD) → Argo Workflows + Argo CD Applications/AppProjects
+  └── steps (DockerBuild, ArgoCD, PreviewEnv, GitHubCreatePR) → Argo Workflows
+        └── ArgoCD steps only → Argo CD Applications/AppProjects
 ```
+
+The `PreviewEnv` step creates resources directly in the cluster from base manifests in git, without an Argo CD Application. The workflow pods therefore need write access to those resource types, which is granted in `internal/controller/rbacbuilder/workflow_rbac_builder.go`.
 
 ### Key Components
 

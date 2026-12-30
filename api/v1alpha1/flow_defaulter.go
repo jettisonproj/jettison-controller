@@ -77,6 +77,10 @@ func (f *Flow) applyDefaults(baseTrigger v1alpha1base.BaseTrigger, steps []v1alp
 			if step.BaseRef == nil {
 				step.BaseRef = new(defaultBaseRef)
 			}
+		case *PreviewEnvStep:
+			if step.BaseRef == nil {
+				step.BaseRef = new(defaultBaseRef)
+			}
 		case *GitHubCreatePrStep:
 			if step.BaseRef == nil {
 				step.BaseRef = new(defaultBaseRef)

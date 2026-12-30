@@ -8,6 +8,7 @@ const (
 	// The available step sources. Should be pascalcased
 	dockerBuildStepSource    = "DockerBuild"
 	argoCDStepSource         = "ArgoCD"
+	previewEnvStepSource     = "PreviewEnv"
 	gitHubCreatePrStepSource = "GitHubCreatePR"
 )
 
@@ -15,6 +16,7 @@ var (
 	stepSources = []string{
 		dockerBuildStepSource,
 		argoCDStepSource,
+		previewEnvStepSource,
 		gitHubCreatePrStepSource,
 	}
 )
@@ -136,6 +138,26 @@ type ArgoCDStep struct {
 	// by disabling the automated syncs
 	// +optional
 	PauseReason *string `json:"pauseReason,omitzero"`
+}
+
+// Deploy ephemeral resources for a preview environment.
+type PreviewEnvStep struct {
+	BaseStepFields
+
+	// The url of the repo with base manifest. Typically the same repo as argo configs.
+	// For example: https://github.com/jettisonproj/rollouts-demo-argo-configs.git
+	// todo need to ensure this is in canonical format
+	RepoUrl string `json:"repoUrl"`
+	// The path of the k8s resources to create. The step will give the resources unique
+	// names (e.g. with a pr number or commit sha suffix), so that they can be created
+	// for each PR. The RepoPath can be a directory such as "pr". It can also be an
+	// individual file path.
+	RepoPath string `json:"repoPath"`
+	// Optional base ref for the repo to clone. This is typically the default
+	// branch name such as "main" or "master"
+	// Defaults to "main"
+	// +optional
+	BaseRef *string `json:"baseRef,omitzero"`
 }
 
 // Create GitHub PR after substituting the image tag in the specified repo and files

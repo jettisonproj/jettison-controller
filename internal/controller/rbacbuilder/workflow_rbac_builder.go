@@ -10,6 +10,7 @@ import (
 // The workflow pods need RBAC for:
 //   - the Argo executor to report the workflowtaskresults
 //   - the deploy steps to monitor resources after deploy (e.g. the ArgoCD deploy step)
+//   - the preview env steps to create ephemeral/preview resources after the build
 
 const (
 	// Name of the ServiceAccount used to run the workflow pods
@@ -31,6 +32,7 @@ func BuildWorkflowServiceAccount(namespace string) *corev1.ServiceAccount {
 
 func BuildWorkflowRole(namespace string) *rbacv1.Role {
 	readVerbs := []string{"get", "list", "watch"}
+	writeVerbs := []string{"get", "list", "watch", "create", "patch", "update"}
 	return &rbacv1.Role{
 		Kind:       "Role",
 		APIVersion: rbacv1.SchemeGroupVersion.String(),
@@ -41,12 +43,12 @@ func BuildWorkflowRole(namespace string) *rbacv1.Role {
 			{
 				APIGroups: []string{""},
 				Resources: []string{"services", "serviceaccounts"},
-				Verbs:     readVerbs,
+				Verbs:     writeVerbs,
 			},
 			{
 				APIGroups: []string{"apps"},
 				Resources: []string{"deployments"},
-				Verbs:     readVerbs,
+				Verbs:     writeVerbs,
 			},
 			{
 				APIGroups: []string{rbacv1.GroupName},
@@ -56,7 +58,7 @@ func BuildWorkflowRole(namespace string) *rbacv1.Role {
 			{
 				APIGroups: []string{"gateway.networking.k8s.io"},
 				Resources: []string{"httproutes"},
-				Verbs:     readVerbs,
+				Verbs:     writeVerbs,
 			},
 			// Argo resources
 			{

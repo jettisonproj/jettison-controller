@@ -14,6 +14,9 @@ rules:
       - get
       - list
       - watch
+      - create
+      - patch
+      - update
   - apiGroups:
       - "apps"
     resources:
@@ -22,6 +25,9 @@ rules:
       - get
       - list
       - watch
+      - create
+      - patch
+      - update
   - apiGroups:
       - "rbac.authorization.k8s.io"
     resources:
@@ -39,6 +45,9 @@ rules:
       - get
       - list
       - watch
+      - create
+      - patch
+      - update
   # Argo resources
   - apiGroups:
       - argoproj.io

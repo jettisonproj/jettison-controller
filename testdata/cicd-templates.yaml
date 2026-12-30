@@ -333,6 +333,39 @@ spec:
     synchronization:
       mutexes:
         - name: "{{inputs.parameters.deploy-repo}}/{{inputs.parameters.resource-path}}"
+  # deploy-step-preview-env
+  # Deploy an image revision to the ephemeral/preview resources, using
+  # the specified deploy-repo as the base manifests
+  - name: deploy-step-preview-env
+    inputs:
+      parameters:
+      - name: deploy-repo
+      - name: deploy-revision
+      - name: resource-path
+      - name: image-repo
+      - name: build-revision
+      - name: dockerfile-dir
+      - name: image-registry
+        value: "ghcr.io/"
+    container:
+      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:d4df24c465874c02ce2afa37635163c6fd4625d4"
+      command:
+      - "./deploy-step-preview-env.sh"
+      args:
+      - "--repo-url"
+      - "{{inputs.parameters.deploy-repo}}"
+      - "--repo-branch"
+      - "{{inputs.parameters.deploy-revision}}"
+      - "--resource-path"
+      - "{{inputs.parameters.resource-path}}"
+      - "--image-registry"
+      - "{{inputs.parameters.image-registry}}"
+      - "--image-repo-prefix"
+      - "{{inputs.parameters.image-repo}}"
+      - "--image-tag"
+      - "{{inputs.parameters.build-revision}}"
+      - "--image-repo-suffix"
+      - "{{inputs.parameters.dockerfile-dir}}"
   # deploy-step-create-github-pr
   # Create a GitHub PR after substituting the image tags in the specified
   # repo and files
