@@ -355,10 +355,8 @@ spec:
       - name: image-repo
       - name: build-revision
       - name: dockerfile-dir
-      - name: image-registry
-        value: "ghcr.io/"
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/create-pr:7b2e5c50947bd142744b1165f1db5702b020ef40"
+      image: "ghcr.io/jettisonproj/deploy-steps/create-pr:22dda1434ec3410d9bfcc29a40e0af429cae237e"
       command:
       - "./deploy-step-create-pr.sh"
       args:
@@ -379,8 +377,6 @@ spec:
       - "/github-key/private-key.pem"
       - "--file-paths"
       - "{{inputs.parameters.file-paths}}"
-      - "--image-registry"
-      - "{{inputs.parameters.image-registry}}"
       - "--image-repo-prefix"
       - "{{inputs.parameters.image-repo}}"
       - "--image-tag"
@@ -415,10 +411,8 @@ spec:
       - name: image-repo
       - name: build-revision
       - name: dockerfile-dir
-      - name: image-registry
-        value: "ghcr.io/"
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/create-pr:7b2e5c50947bd142744b1165f1db5702b020ef40"
+      image: "ghcr.io/jettisonproj/deploy-steps/create-pr:22dda1434ec3410d9bfcc29a40e0af429cae237e"
       command:
       - "./deploy-step-create-pr.sh"
       args:
@@ -435,8 +429,6 @@ spec:
       - "/gitea-key/config.json"
       - "--file-paths"
       - "{{inputs.parameters.file-paths}}"
-      - "--image-registry"
-      - "{{inputs.parameters.image-registry}}"
       - "--image-repo-prefix"
       - "{{inputs.parameters.image-repo}}"
       - "--image-tag"
