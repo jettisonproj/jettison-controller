@@ -66,7 +66,7 @@ func NewWorkflowTemplates(
 	)
 	// Deploy Step Image for Docker Build Diff Check
 	deployStepsDockerBuildDiffCheckImage := fmt.Sprintf(
-		"%sjettisonproj/deploy-steps/docker-build-diff-check:27b7027460158b0716715f1dbedadcb8b6e24dde",
+		"%sjettisonproj/deploy-steps/docker-build-diff-check:d5b66780febb69465081f7631511c5f7a1929c7d",
 		imageRegistry,
 	)
 	// Deploy Step Image for Docker Build
