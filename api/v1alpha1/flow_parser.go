@@ -19,32 +19,32 @@ func (f Flow) parseTrigger() (v1alpha1base.BaseTrigger, error) {
 
 	baseTrigger := BaseTriggerFields{}
 	if err := json.Unmarshal(rawTrigger.RawMessage, &baseTrigger); err != nil {
-		return nil, fmt.Errorf("failed to parse base trigger: %s", err)
+		return nil, fmt.Errorf("failed to parse base trigger: %w", err)
 	}
 
 	switch baseTrigger.TriggerSource {
 	case gitHubPullRequestTriggerSource:
 		gitHubPullRequestTrigger := GitHubPullRequestTrigger{}
 		if err := json.Unmarshal(rawTrigger.RawMessage, &gitHubPullRequestTrigger); err != nil {
-			return nil, fmt.Errorf("failed to parse GitHubPullRequestTrigger: %s", err)
+			return nil, fmt.Errorf("failed to parse GitHubPullRequestTrigger: %w", err)
 		}
 		return &gitHubPullRequestTrigger, nil
 	case gitHubPushTriggerSource:
 		gitHubPushTrigger := GitHubPushTrigger{}
 		if err := json.Unmarshal(rawTrigger.RawMessage, &gitHubPushTrigger); err != nil {
-			return nil, fmt.Errorf("failed to parse GitHubPushTrigger: %s", err)
+			return nil, fmt.Errorf("failed to parse GitHubPushTrigger: %w", err)
 		}
 		return &gitHubPushTrigger, nil
 	case giteaPullRequestTriggerSource:
 		giteaPullRequestTrigger := GiteaPullRequestTrigger{}
 		if err := json.Unmarshal(rawTrigger.RawMessage, &giteaPullRequestTrigger); err != nil {
-			return nil, fmt.Errorf("failed to parse GiteaPullRequestTrigger: %s", err)
+			return nil, fmt.Errorf("failed to parse GiteaPullRequestTrigger: %w", err)
 		}
 		return &giteaPullRequestTrigger, nil
 	case giteaPushTriggerSource:
 		giteaPushTrigger := GiteaPushTrigger{}
 		if err := json.Unmarshal(rawTrigger.RawMessage, &giteaPushTrigger); err != nil {
-			return nil, fmt.Errorf("failed to parse GiteaPushTrigger: %s", err)
+			return nil, fmt.Errorf("failed to parse GiteaPushTrigger: %w", err)
 		}
 		return &giteaPushTrigger, nil
 	default:
@@ -68,32 +68,32 @@ func (f Flow) parseSteps() ([]v1alpha1base.BaseStep, error) {
 func parseStep(rawStep RawMessage) (v1alpha1base.BaseStep, error) {
 	baseStep := BaseStepFields{}
 	if err := json.Unmarshal(rawStep.RawMessage, &baseStep); err != nil {
-		return nil, fmt.Errorf("failed to parse base step: %s", err)
+		return nil, fmt.Errorf("failed to parse base step: %w", err)
 	}
 
 	switch baseStep.StepSource {
 	case dockerBuildStepSource:
 		dockerBuildStep := DockerBuildStep{}
 		if err := json.Unmarshal(rawStep.RawMessage, &dockerBuildStep); err != nil {
-			return nil, fmt.Errorf("failed to parse DockerBuildStep: %s", err)
+			return nil, fmt.Errorf("failed to parse DockerBuildStep: %w", err)
 		}
 		return &dockerBuildStep, nil
 	case argoCDStepSource:
 		argoCDStep := ArgoCDStep{}
 		if err := json.Unmarshal(rawStep.RawMessage, &argoCDStep); err != nil {
-			return nil, fmt.Errorf("failed to parse ArgoCDStep: %s", err)
+			return nil, fmt.Errorf("failed to parse ArgoCDStep: %w", err)
 		}
 		return &argoCDStep, nil
 	case previewEnvStepSource:
 		previewEnvStep := PreviewEnvStep{}
 		if err := json.Unmarshal(rawStep.RawMessage, &previewEnvStep); err != nil {
-			return nil, fmt.Errorf("failed to parse PreviewEnvStep: %s", err)
+			return nil, fmt.Errorf("failed to parse PreviewEnvStep: %w", err)
 		}
 		return &previewEnvStep, nil
 	case gitHubCreatePrStepSource:
 		gitHubCreatePrStep := GitHubCreatePrStep{}
 		if err := json.Unmarshal(rawStep.RawMessage, &gitHubCreatePrStep); err != nil {
-			return nil, fmt.Errorf("failed to parse GitHubCreatePrStep: %s", err)
+			return nil, fmt.Errorf("failed to parse GitHubCreatePrStep: %w", err)
 		}
 		return &gitHubCreatePrStep, nil
 	default:

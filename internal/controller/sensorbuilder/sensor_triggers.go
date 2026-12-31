@@ -58,7 +58,7 @@ func getWorkflowTemplate(
 
 	finalDagTask, err := getFinalDAGTask(flowTrigger, triggerType, workflowTemplates)
 	if err != nil {
-		return nil, fmt.Errorf("error creating final dag task: %s", err)
+		return nil, fmt.Errorf("error creating final dag task: %w", err)
 	}
 
 	templates := []workflowsv1.Template{
@@ -98,7 +98,7 @@ func getWorkflowTemplate(
 
 	workflowTemplateBytes, err := json.Marshal(workflowTemplate)
 	if err != nil {
-		return workflowTemplateBytes, fmt.Errorf("error marshaling workflow: %s", err)
+		return workflowTemplateBytes, fmt.Errorf("error marshaling workflow: %w", err)
 	}
 	return workflowTemplateBytes, nil
 }

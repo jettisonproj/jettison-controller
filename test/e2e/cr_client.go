@@ -21,12 +21,12 @@ type CrClient struct {
 func NewCrClient() (*CrClient, error) {
 	config, err := getConfig()
 	if err != nil {
-		return nil, fmt.Errorf("failed to load Kubernetes client config: %s", err)
+		return nil, fmt.Errorf("failed to load Kubernetes client config: %w", err)
 	}
 
 	clientset, err := kubernetes.NewForConfig(config)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get clientset from config: %s", err)
+		return nil, fmt.Errorf("failed to get clientset from config: %w", err)
 	}
 
 	commonClient := &CommonClient{clientset}

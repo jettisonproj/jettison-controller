@@ -135,7 +135,7 @@ func (c *Client) findWebhook(ctx context.Context, repoOrg string, repoName strin
 			listWebhooksOptions,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("failed to fetch webhooks for %s/%s: %s", repoOrg, repoName, err)
+			return nil, fmt.Errorf("failed to fetch webhooks for %s/%s: %w", repoOrg, repoName, err)
 		}
 
 		webhookIndex := slices.IndexFunc(webhooks, func(webhook *gitea.Hook) bool {

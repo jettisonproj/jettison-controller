@@ -15,22 +15,22 @@ func (f Flow) validate(baseTrigger v1alpha1base.BaseTrigger, steps []v1alpha1bas
 			return fmt.Errorf("GitHubPullRequestTrigger pullRequestEvents cannot be empty")
 		}
 		if err := gitutil.ValidateGithubRepoUrl(trigger.RepoUrl); err != nil {
-			return fmt.Errorf("failed to validate github PR repo url: %s", err)
+			return fmt.Errorf("failed to validate github PR repo url: %w", err)
 		}
 	case *GitHubPushTrigger:
 		if err := gitutil.ValidateGithubRepoUrl(trigger.RepoUrl); err != nil {
-			return fmt.Errorf("failed to validate github push repo url: %s", err)
+			return fmt.Errorf("failed to validate github push repo url: %w", err)
 		}
 	case *GiteaPullRequestTrigger:
 		if len(trigger.PullRequestEvents) == 0 {
 			return fmt.Errorf("GiteaPullRequestTrigger pullRequestEvents cannot be empty")
 		}
 		if err := gitutil.ValidateGiteaRepoUrl(trigger.RepoUrl); err != nil {
-			return fmt.Errorf("failed to validate gitea PR repo url: %s", err)
+			return fmt.Errorf("failed to validate gitea PR repo url: %w", err)
 		}
 	case *GiteaPushTrigger:
 		if err := gitutil.ValidateGiteaRepoUrl(trigger.RepoUrl); err != nil {
-			return fmt.Errorf("failed to validate gitea push repo url: %s", err)
+			return fmt.Errorf("failed to validate gitea push repo url: %w", err)
 		}
 	default:
 		return fmt.Errorf("unknown trigger type: %T", trigger)
@@ -46,15 +46,15 @@ func (f Flow) validate(baseTrigger v1alpha1base.BaseTrigger, steps []v1alpha1bas
 			continue
 		case *ArgoCDStep:
 			if err := validateRepoUrlForTrigger(step.RepoUrl, baseTrigger); err != nil {
-				return fmt.Errorf("failed to validate argocd repo url: %s", err)
+				return fmt.Errorf("failed to validate argocd repo url: %w", err)
 			}
 		case *PreviewEnvStep:
 			if err := validateRepoUrlForTrigger(step.RepoUrl, baseTrigger); err != nil {
-				return fmt.Errorf("failed to validate preview env repo url: %s", err)
+				return fmt.Errorf("failed to validate preview env repo url: %w", err)
 			}
 		case *GitHubCreatePrStep:
 			if err := validateRepoUrlForTrigger(step.RepoUrl, baseTrigger); err != nil {
-				return fmt.Errorf("failed to validate create pr repo url: %s", err)
+				return fmt.Errorf("failed to validate create pr repo url: %w", err)
 			}
 		default:
 			return fmt.Errorf("unknown step type: %T", step)
@@ -68,12 +68,12 @@ func validateRepoUrlForTrigger(repoUrl string, baseTrigger v1alpha1base.BaseTrig
 	switch trigger := baseTrigger.(type) {
 	case *GitHubPullRequestTrigger, *GitHubPushTrigger:
 		if err := gitutil.ValidateGithubRepoUrl(repoUrl); err != nil {
-			return fmt.Errorf("failed to validate github repo url: %s", err)
+			return fmt.Errorf("failed to validate github repo url: %w", err)
 		}
 		return nil
 	case *GiteaPullRequestTrigger, *GiteaPushTrigger:
 		if err := gitutil.ValidateGiteaRepoUrl(repoUrl); err != nil {
-			return fmt.Errorf("failed to validate gitea repo url: %s", err)
+			return fmt.Errorf("failed to validate gitea repo url: %w", err)
 		}
 		return nil
 	default:

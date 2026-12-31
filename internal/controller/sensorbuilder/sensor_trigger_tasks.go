@@ -178,7 +178,7 @@ func getInitialDAGTasks(flowTrigger v1alpha1base.BaseTrigger, workflowTemplates 
 func getWorkflowTemplateDAGTasks(flowTrigger v1alpha1base.BaseTrigger, flowSteps []v1alpha1base.BaseStep, workflowTemplates workflowtemplates.WorkflowTemplates) ([]workflowsv1.DAGTask, []workflowsv1.Template, string, error) {
 	dagTasks, triggerType, err := getInitialDAGTasks(flowTrigger, workflowTemplates)
 	if err != nil {
-		return nil, nil, "", fmt.Errorf("failed to get initial dag tasks: %s", err)
+		return nil, nil, "", fmt.Errorf("failed to get initial dag tasks: %w", err)
 	}
 
 	stepsByName := make(map[string]v1alpha1base.BaseStep)
@@ -333,7 +333,7 @@ func getWorkflowTemplateDAGTasks(flowTrigger v1alpha1base.BaseTrigger, flowSteps
 
 			repoOrg, repoName, err := gitutil.GetRepoOrgName(step.RepoUrl)
 			if err != nil {
-				return nil, nil, "", fmt.Errorf("error parsing argocd step repo url %s: %s", step.RepoUrl, err)
+				return nil, nil, "", fmt.Errorf("error parsing argocd step repo url %s: %w", step.RepoUrl, err)
 			}
 
 			argocdAppName := appbuilder.GetAppName(repoName, step.RepoPath)
@@ -495,7 +495,7 @@ func getWorkflowTemplateDAGTasks(flowTrigger v1alpha1base.BaseTrigger, flowSteps
 
 			repoOrg, repoName, err := gitutil.GetRepoOrgName(step.RepoUrl)
 			if err != nil {
-				return nil, nil, "", fmt.Errorf("error parsing create pr step repo url %s: %s", step.RepoUrl, err)
+				return nil, nil, "", fmt.Errorf("error parsing create pr step repo url %s: %w", step.RepoUrl, err)
 			}
 
 			switch trigger := flowTrigger.(type) {

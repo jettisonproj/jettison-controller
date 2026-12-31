@@ -17,7 +17,7 @@ func ParseYaml[T any](yamlFilePath string) (*T, error) {
 	}
 	err = yaml.UnmarshalStrict(b, s)
 	if err != nil {
-		return s, fmt.Errorf("parsing error: %s", err)
+		return s, fmt.Errorf("parsing error: %w", err)
 	}
 	return s, nil
 }

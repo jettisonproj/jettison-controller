@@ -10,25 +10,25 @@ import (
 func (f *Flow) PreProcessFlow() (v1alpha1base.BaseTrigger, []v1alpha1base.BaseStep, error) {
 	flowTrigger, err := f.parseTrigger()
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to parse flow trigger: %s", err)
+		return nil, nil, fmt.Errorf("failed to parse flow trigger: %w", err)
 	}
 
 	flowSteps, err := f.parseSteps()
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to parse flow steps: %s", err)
+		return nil, nil, fmt.Errorf("failed to parse flow steps: %w", err)
 	}
 
 	if err := f.applyDefaults(flowTrigger, flowSteps); err != nil {
-		return nil, nil, fmt.Errorf("failed to apply defaults to Flow: %s", err)
+		return nil, nil, fmt.Errorf("failed to apply defaults to Flow: %w", err)
 	}
 
 	if err := f.validate(flowTrigger, flowSteps); err != nil {
-		return nil, nil, fmt.Errorf("failed to validate Flow: %s", err)
+		return nil, nil, fmt.Errorf("failed to validate Flow: %w", err)
 	}
 
 	err = preProcessFlowSteps(flowSteps)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to preprocess flow steps: %s", err)
+		return nil, nil, fmt.Errorf("failed to preprocess flow steps: %w", err)
 	}
 
 	return flowTrigger, flowSteps, nil
@@ -55,7 +55,7 @@ func preProcessFlowSteps(steps []v1alpha1base.BaseStep) error {
 		steps,
 	)
 	if err != nil {
-		return fmt.Errorf("failed while propagating DockerfilePathDep: %s", err)
+		return fmt.Errorf("failed while propagating DockerfilePathDep: %w", err)
 	}
 
 	err = propagatePushImage(
@@ -63,7 +63,7 @@ func preProcessFlowSteps(steps []v1alpha1base.BaseStep) error {
 		steps,
 	)
 	if err != nil {
-		return fmt.Errorf("failed while propagating PushImage: %s", err)
+		return fmt.Errorf("failed while propagating PushImage: %w", err)
 	}
 	return nil
 }

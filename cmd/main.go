@@ -386,7 +386,7 @@ func handleLeaderElectionStartup(
 			setupLog.Info("deleting stable pod so canary can be the leader", "pod", stablePod.Name)
 			err = writer.Delete(context.Background(), stablePod)
 			if client.IgnoreNotFound(err) != nil {
-				return fmt.Errorf("failed to delete stable pod %s: %s", stablePod.Name, err)
+				return fmt.Errorf("failed to delete stable pod %s: %w", stablePod.Name, err)
 			}
 		}
 		return nil
@@ -411,7 +411,7 @@ func listActivePodsWithRole(
 		client.MatchingLabels{appLabelKey: app, roleLabelKey: role},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list %s pods: %s", role, err)
+		return nil, fmt.Errorf("failed to list %s pods: %w", role, err)
 	}
 	return slices.DeleteFunc(pods.Items, isPodDeleted), nil
 }

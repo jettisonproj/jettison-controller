@@ -29,12 +29,12 @@ func BuildSensor(
 ) (*eventsv1.Sensor, error) {
 	sensorDependencies, err := getSensorDependencies(flowTrigger)
 	if err != nil {
-		return nil, fmt.Errorf("error creating Sensor dependencies: %s", err)
+		return nil, fmt.Errorf("error creating Sensor dependencies: %w", err)
 	}
 
 	sensorTriggers, err := getSensorTriggers(flow, flowTrigger, flowSteps, workflowTemplates)
 	if err != nil {
-		return nil, fmt.Errorf("error creating Sensor triggers: %s", err)
+		return nil, fmt.Errorf("error creating Sensor triggers: %w", err)
 	}
 	return &eventsv1.Sensor{
 		Name:      flow.ObjectMeta.Name,

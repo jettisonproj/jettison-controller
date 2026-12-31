@@ -50,7 +50,7 @@ func NewSyncClient(argocdCred string) (*SyncClient, error) {
 	}
 	argocdClientWithoutAuth, err := apiclient.NewClient(clientOptsWithoutAuth)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create ArgoCD client without auth: %s", err)
+		return nil, fmt.Errorf("failed to create ArgoCD client without auth: %w", err)
 	}
 
 	return &SyncClient{
@@ -78,13 +78,13 @@ func (s *SyncClient) Sync(
 	}
 	argocdClient, err := apiclient.NewClient(clientOptsWithAuth)
 	if err != nil {
-		return fmt.Errorf("failed to create ArgoCD client with auth: %s", err)
+		return fmt.Errorf("failed to create ArgoCD client with auth: %w", err)
 	}
 
 	// Create ArgoCD application client
 	conn, appClient, err := argocdClient.NewApplicationClient()
 	if err != nil {
-		return fmt.Errorf("failed to create ArgoCD application client: %s", err)
+		return fmt.Errorf("failed to create ArgoCD application client: %w", err)
 	}
 	defer func(conn io.Closer) {
 		err := conn.Close()
@@ -106,7 +106,7 @@ func (s *SyncClient) Sync(
 	// Call the Sync method on the application client
 	_, err = appClient.Sync(ctx, syncRequest)
 	if err != nil {
-		return fmt.Errorf("failed to sync application %s: %s", name, err)
+		return fmt.Errorf("failed to sync application %s: %w", name, err)
 	}
 
 	return nil
@@ -126,7 +126,7 @@ func (s *SyncClient) getAuthToken(ctx context.Context) (string, error) {
 	// Create ArgoCD session client
 	conn, sessionClient, err := s.argocdClientWithoutAuth.NewSessionClient()
 	if err != nil {
-		return "", fmt.Errorf("failed to create ArgoCD session client: %s", err)
+		return "", fmt.Errorf("failed to create ArgoCD session client: %w", err)
 	}
 	defer func(conn io.Closer) {
 		err := conn.Close()
@@ -142,7 +142,7 @@ func (s *SyncClient) getAuthToken(ctx context.Context) (string, error) {
 	}
 	sessionResp, err := sessionClient.Create(ctx, sessionCreateRequest)
 	if err != nil {
-		return "", fmt.Errorf("failed to create ArgoCD session: %s", err)
+		return "", fmt.Errorf("failed to create ArgoCD session: %w", err)
 	}
 
 	s.argocdAuthToken = sessionResp.Token
