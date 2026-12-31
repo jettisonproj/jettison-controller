@@ -24,7 +24,7 @@ var (
 // The common json fields for steps
 // Satisfies the BaseStep interface
 type BaseStepFields struct {
-	// Optional name of step for the flow
+	// Optional name of the step for the flow
 	// Defaults to the StepSource
 	// +optional
 	StepName *string `json:"stepName,omitzero"`

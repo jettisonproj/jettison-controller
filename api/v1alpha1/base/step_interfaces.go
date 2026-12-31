@@ -3,14 +3,14 @@ package base
 // The common interface for steps. Can typically be casted to the concrete type
 // Ideally, this could be in the v1alpha1 package, but kubebuilder throws errors for interfaces
 type BaseStep interface {
-	// Optional name of step for the flow
+	// Optional name of the step for the flow
 	// Defaults to the StepSource
 	GetStepName() string
 	// The type of step for the flow
 	GetStepSource() string
 	// The names of steps which this step depends on
 	GetDependsOn() []string
-	// Apply defauts to the step. Usually happens when processing the step after parsing
+	// Apply defaults to the step. Usually happens when processing the step after parsing
 	ApplyDefaults()
 	// If this step depends on a step which provides a DockerfilePathDep,
 	// then this will be set after the step is processed. See:

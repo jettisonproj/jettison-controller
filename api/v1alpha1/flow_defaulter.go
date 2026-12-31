@@ -32,6 +32,7 @@ var (
 
 // Apply default to the Flow, and the parsed trigger and steps
 func (f *Flow) applyDefaults(baseTrigger v1alpha1base.BaseTrigger, steps []v1alpha1base.BaseStep) error {
+	baseTrigger.ApplyDefaults()
 	defaultActiveDeadlineSeconds := defaultActiveDeadlineSecondsPR
 	switch trigger := baseTrigger.(type) {
 	case *GitHubPullRequestTrigger:

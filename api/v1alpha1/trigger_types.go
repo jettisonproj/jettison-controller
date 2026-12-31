@@ -20,8 +20,10 @@ var (
 // The common json fields for triggers
 // Satisfies the BaseTrigger interface
 type BaseTriggerFields struct {
-	// The name of trigger for the flow. This can be a description
-	TriggerName string `json:"triggerName"`
+	// Optional name of the trigger for the flow
+	// Defaults to the TriggerSource
+	// +optional
+	TriggerName *string `json:"triggerName,omitzero"`
 	// The type of trigger for the flow
 	TriggerSource string `json:"triggerSource"`
 	// The url of the repo. Must be in canonical format, including the .git suffix,
@@ -31,7 +33,7 @@ type BaseTriggerFields struct {
 }
 
 func (t BaseTriggerFields) GetTriggerName() string {
-	return t.TriggerName
+	return *t.TriggerName
 }
 
 func (t BaseTriggerFields) GetTriggerSource() string {
@@ -40,6 +42,12 @@ func (t BaseTriggerFields) GetTriggerSource() string {
 
 func (t BaseTriggerFields) GetRepoUrl() string {
 	return t.RepoUrl
+}
+
+func (t *BaseTriggerFields) ApplyDefaults() {
+	if t.TriggerName == nil {
+		t.TriggerName = new(t.TriggerSource)
+	}
 }
 
 type GitHubPullRequestTrigger struct {
