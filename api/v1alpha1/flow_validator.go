@@ -2,6 +2,8 @@ package v1alpha1
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 
 	v1alpha1base "github.com/jettisonproj/jettison-controller/api/v1alpha1/base"
 	"github.com/jettisonproj/jettison-controller/internal/gitutil"
@@ -37,6 +39,10 @@ func (f Flow) validate(
 
 			reverseDepsByName[dep] = append(reverseDepsByName[dep], stepName)
 		}
+	}
+
+	if err := validateStepsCycle(steps, stepsByName); err != nil {
+		return nil, nil, fmt.Errorf("detected cycle in steps: %w", err)
 	}
 
 	return stepsByName, reverseDepsByName, nil
@@ -121,4 +127,47 @@ func validateRepoUrlForTrigger(repoUrl string, baseTrigger v1alpha1base.BaseTrig
 	default:
 		return fmt.Errorf("unknown trigger type: %T", trigger)
 	}
+}
+
+func validateStepsCycle(
+	steps []v1alpha1base.BaseStep,
+	stepsByName map[string]v1alpha1base.BaseStep,
+) error {
+	visited := make(map[string]bool, len(steps))
+	visiting := make(map[string]bool, len(steps))
+
+	stepsToVisit := slices.Collect(maps.Keys(stepsByName))
+
+	for len(stepsToVisit) > 0 {
+		lastStepIndex := len(stepsToVisit) - 1
+		stepToVisit := stepsToVisit[lastStepIndex]
+
+		if visited[stepToVisit] {
+			stepsToVisit = stepsToVisit[:lastStepIndex]
+			continue
+		}
+
+		if visiting[stepToVisit] {
+			visiting[stepToVisit] = false
+			visited[stepToVisit] = true
+			stepsToVisit = stepsToVisit[:lastStepIndex]
+			continue
+		}
+
+		visiting[stepToVisit] = true
+
+		for _, dep := range stepsByName[stepToVisit].GetDependsOn() {
+			if visited[dep] {
+				continue
+			}
+
+			if visiting[dep] {
+				return fmt.Errorf("detected cycle in dep: %s", dep)
+			}
+
+			stepsToVisit = append(stepsToVisit, dep)
+		}
+	}
+
+	return nil
 }
