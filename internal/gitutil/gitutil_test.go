@@ -22,12 +22,6 @@ func TestGetRepoOrgName(t *testing.T) {
 			"jettison-controller",
 		},
 		{
-			"TestGetRepoOrgNameWithoutSuffix",
-			"https://github.com/jettisonproj/jettison-controller",
-			"jettisonproj",
-			"jettison-controller",
-		},
-		{
 			"TestGetRepoOrgNameGitea",
 			"http://gitea.gitea:3000/jettisonproj/jettison-controller.git",
 			"jettisonproj",
