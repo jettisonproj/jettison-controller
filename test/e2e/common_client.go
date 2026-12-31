@@ -18,7 +18,7 @@ type CommonClient struct {
 func (c *CommonClient) Create(createUrl string, filePath string) error {
 	resourceBytes, err := c.yamlPathToJSON(filePath)
 	if err != nil {
-		return fmt.Errorf("failed to get json from file %s: %s", filePath, err)
+		return fmt.Errorf("failed to get json from file %s: %w", filePath, err)
 	}
 
 	resp, err := c.clientset.RESTClient().
@@ -29,7 +29,7 @@ func (c *CommonClient) Create(createUrl string, filePath string) error {
 
 	if err != nil {
 		return fmt.Errorf(
-			"failed to create resource with path=%s url=%s resp=%s: %s",
+			"failed to create resource with path=%s url=%s resp=%s: %w",
 			filePath,
 			createUrl,
 			resp,
@@ -47,7 +47,7 @@ func (c *CommonClient) Delete(deleteUrl string) error {
 
 	if err != nil {
 		return fmt.Errorf(
-			"failed to delete resource with url=%s resp=%s: %s",
+			"failed to delete resource with url=%s resp=%s: %w",
 			deleteUrl,
 			resp,
 			err,
@@ -66,7 +66,7 @@ func (c *CommonClient) Get[T any](getUrl string) (*T, error) {
 	resource := new(T)
 	err = json.Unmarshal(resourceBytes, resource)
 	if err != nil {
-		return nil, fmt.Errorf("failed to parse resource with url=%s: %s", getUrl, err)
+		return nil, fmt.Errorf("failed to parse resource with url=%s: %w", getUrl, err)
 	}
 	return resource, nil
 }
@@ -79,7 +79,7 @@ func (c *CommonClient) yamlPathToJSON(yamlFilePath string) ([]byte, error) {
 	}
 	outputBytes, err := yaml.YAMLToJSONStrict(inputBytes)
 	if err != nil {
-		return nil, fmt.Errorf("error converting yaml path to json %s: %s", yamlFilePath, err)
+		return nil, fmt.Errorf("error converting yaml path to json %s: %w", yamlFilePath, err)
 	}
 	return outputBytes, nil
 }

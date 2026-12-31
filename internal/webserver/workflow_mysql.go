@@ -15,7 +15,7 @@ import (
 func getWorkflowsFromMysql(workflowMysqlAddr string) ([]workflowsv1.Workflow, error) {
 	db, err := sql.Open("mysql", workflowMysqlAddr)
 	if err != nil {
-		return nil, fmt.Errorf("failed to open mysql db %s: %s", workflowMysqlAddr, err)
+		return nil, fmt.Errorf("failed to open mysql db %s: %w", workflowMysqlAddr, err)
 	}
 	defer func() {
 		err := db.Close()
@@ -26,7 +26,7 @@ func getWorkflowsFromMysql(workflowMysqlAddr string) ([]workflowsv1.Workflow, er
 
 	rows, err := db.Query("SELECT workflow from argo_archived_workflows")
 	if err != nil {
-		return nil, fmt.Errorf("failed to query mysql db %s: %s", workflowMysqlAddr, err)
+		return nil, fmt.Errorf("failed to query mysql db %s: %w", workflowMysqlAddr, err)
 	}
 	defer func() {
 		err := rows.Close()
@@ -41,13 +41,13 @@ func getWorkflowsFromMysql(workflowMysqlAddr string) ([]workflowsv1.Workflow, er
 		var workflowBytes sql.RawBytes
 		err = rows.Scan(&workflowBytes)
 		if err != nil {
-			return nil, fmt.Errorf("failed to read mysql query %s: %s", workflowMysqlAddr, err)
+			return nil, fmt.Errorf("failed to read mysql query %s: %w", workflowMysqlAddr, err)
 		}
 
 		var workflow workflowsv1.Workflow
 		err = json.Unmarshal(workflowBytes, &workflow)
 		if err != nil {
-			return nil, fmt.Errorf("failed to unmarshal workflow %s: %s", workflowMysqlAddr, err)
+			return nil, fmt.Errorf("failed to unmarshal workflow %s: %w", workflowMysqlAddr, err)
 		}
 
 		if workflow.Labels == nil {
@@ -60,12 +60,12 @@ func getWorkflowsFromMysql(workflowMysqlAddr string) ([]workflowsv1.Workflow, er
 
 	err = rows.Close()
 	if err != nil {
-		return nil, fmt.Errorf("failed to close mysql query %s: %s", workflowMysqlAddr, err)
+		return nil, fmt.Errorf("failed to close mysql query %s: %w", workflowMysqlAddr, err)
 	}
 
 	err = rows.Err()
 	if err != nil {
-		return nil, fmt.Errorf("error in mysql query %s: %s", workflowMysqlAddr, err)
+		return nil, fmt.Errorf("error in mysql query %s: %w", workflowMysqlAddr, err)
 	}
 
 	return workflows, nil

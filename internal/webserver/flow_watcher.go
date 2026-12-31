@@ -579,41 +579,41 @@ func (s *FlowWatcher) setupWatcher() error {
 	// send flow events
 	flowInformer, err := s.cache.GetInformer(ctx, &v1alpha1.Flow{})
 	if err != nil {
-		return fmt.Errorf("failed to get flow informer for webserver: %s", err)
+		return fmt.Errorf("failed to get flow informer for webserver: %w", err)
 	}
 	_, err = flowInformer.AddEventHandler(s)
 	if err != nil {
-		return fmt.Errorf("failed to init flow informer for webserver: %s", err)
+		return fmt.Errorf("failed to init flow informer for webserver: %w", err)
 	}
 
 	// send application events
 	applicationInformer, err := s.cache.GetInformer(ctx, &cdv1.Application{})
 	if err != nil {
-		return fmt.Errorf("failed to get application informer for webserver: %s", err)
+		return fmt.Errorf("failed to get application informer for webserver: %w", err)
 	}
 	_, err = applicationInformer.AddEventHandler(s)
 	if err != nil {
-		return fmt.Errorf("failed to init application informer for webserver: %s", err)
+		return fmt.Errorf("failed to init application informer for webserver: %w", err)
 	}
 
 	// send rollout events
 	rolloutInformer, err := s.cache.GetInformer(ctx, &rolloutsv1.Rollout{})
 	if err != nil {
-		return fmt.Errorf("failed to get rollout informer for webserver: %s", err)
+		return fmt.Errorf("failed to get rollout informer for webserver: %w", err)
 	}
 	_, err = rolloutInformer.AddEventHandler(s)
 	if err != nil {
-		return fmt.Errorf("failed to init rollout informer for webserver: %s", err)
+		return fmt.Errorf("failed to init rollout informer for webserver: %w", err)
 	}
 
 	// send workflow events
 	workflowInformer, err := s.cache.GetInformer(ctx, &workflowsv1.Workflow{})
 	if err != nil {
-		return fmt.Errorf("failed to get workflow informer for webserver: %s", err)
+		return fmt.Errorf("failed to get workflow informer for webserver: %w", err)
 	}
 	_, err = workflowInformer.AddEventHandler(s)
 	if err != nil {
-		return fmt.Errorf("failed to init workflow informer for webserver: %s", err)
+		return fmt.Errorf("failed to init workflow informer for webserver: %w", err)
 	}
 
 	subscriptionResourceEventHandler := toolscache.ResourceEventHandlerDetailedFuncs{
@@ -627,11 +627,11 @@ func (s *FlowWatcher) setupWatcher() error {
 	// the cache could be updated to fetch certain pods (e.g. rollout resources)
 	podInformer, err := s.cache.GetInformer(ctx, &corev1.Pod{})
 	if err != nil {
-		return fmt.Errorf("failed to get pod informer for webserver: %s", err)
+		return fmt.Errorf("failed to get pod informer for webserver: %w", err)
 	}
 	_, err = podInformer.AddEventHandler(subscriptionResourceEventHandler)
 	if err != nil {
-		return fmt.Errorf("failed to init pod informer for webserver: %s", err)
+		return fmt.Errorf("failed to init pod informer for webserver: %w", err)
 	}
 
 	return nil
@@ -980,7 +980,7 @@ func (s *FlowWatcher) backfillFlowSchema(flow *v1alpha1.Flow) error {
 	setupLog.Info("backfilling flow metadata")
 	gvk, err := apiutil.GVKForObject(flow, s.scheme)
 	if err != nil {
-		return fmt.Errorf("unable to get flow schema info: %s", err)
+		return fmt.Errorf("unable to get flow schema info: %w", err)
 	}
 	apiVersion, kind := gvk.ToAPIVersionAndKind()
 	flow.APIVersion = apiVersion
@@ -994,7 +994,7 @@ func (s *FlowWatcher) backfillApplicationSchema(application *cdv1.Application) e
 	setupLog.Info("backfilling application metadata")
 	gvk, err := apiutil.GVKForObject(application, s.scheme)
 	if err != nil {
-		return fmt.Errorf("unable to get application schema info: %s", err)
+		return fmt.Errorf("unable to get application schema info: %w", err)
 	}
 	apiVersion, kind := gvk.ToAPIVersionAndKind()
 	application.APIVersion = apiVersion
@@ -1008,7 +1008,7 @@ func (s *FlowWatcher) backfillRolloutSchema(rollout *rolloutsv1.Rollout) error {
 	setupLog.Info("backfilling rollout metadata")
 	gvk, err := apiutil.GVKForObject(rollout, s.scheme)
 	if err != nil {
-		return fmt.Errorf("unable to get rollout schema info: %s", err)
+		return fmt.Errorf("unable to get rollout schema info: %w", err)
 	}
 	apiVersion, kind := gvk.ToAPIVersionAndKind()
 	rollout.APIVersion = apiVersion
@@ -1022,7 +1022,7 @@ func (s *FlowWatcher) backfillWorkflowSchema(workflow *workflowsv1.Workflow) err
 	setupLog.Info("backfilling workflow metadata")
 	gvk, err := apiutil.GVKForObject(workflow, s.scheme)
 	if err != nil {
-		return fmt.Errorf("unable to get workflow schema info: %s", err)
+		return fmt.Errorf("unable to get workflow schema info: %w", err)
 	}
 	apiVersion, kind := gvk.ToAPIVersionAndKind()
 	workflow.APIVersion = apiVersion
@@ -1036,7 +1036,7 @@ func (s *FlowWatcher) backfillPodSchema(pod *corev1.Pod) error {
 	setupLog.Info("backfilling pod metadata")
 	gvk, err := apiutil.GVKForObject(pod, s.scheme)
 	if err != nil {
-		return fmt.Errorf("unable to get pod schema info: %s", err)
+		return fmt.Errorf("unable to get pod schema info: %w", err)
 	}
 	apiVersion, kind := gvk.ToAPIVersionAndKind()
 	pod.APIVersion = apiVersion

@@ -24,6 +24,7 @@ require (
 require (
 	cel.dev/expr v0.25.1 // indirect
 	cloud.google.com/go/compute/metadata v0.9.0 // indirect
+	codeberg.org/polyfloyd/go-errorlint v1.9.1 // indirect
 	cyphar.com/go-pathrs v0.2.1 // indirect
 	dario.cat/mergo v1.0.2 // indirect
 	filippo.io/edwards25519 v1.1.0 // indirect
@@ -227,6 +228,7 @@ require (
 )
 
 tool (
+	codeberg.org/polyfloyd/go-errorlint
 	github.com/kisielk/errcheck
 	honnef.co/go/tools/cmd/staticcheck
 )

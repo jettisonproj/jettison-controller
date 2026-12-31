@@ -88,7 +88,7 @@ func GetGitHubClient(githubKey string) (*ghinstallation.AppsTransport, *github.C
 		githubKey,
 	)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to get GitHub client transport: %s", err)
+		return nil, nil, fmt.Errorf("failed to get GitHub client transport: %w", err)
 	}
 
 	ghClient := github.NewClient(&http.Client{Transport: ghTransport})
@@ -114,7 +114,7 @@ func SyncGitHubSettingsForRepo(
 
 	repo, _, err := ghRepoClient.Repositories.Get(ctx, repoOrg, repoName)
 	if err != nil {
-		return fmt.Errorf("failed to fetch repo %s/%s: %s", repoOrg, repoName, err)
+		return fmt.Errorf("failed to fetch repo %s/%s: %w", repoOrg, repoName, err)
 	}
 
 	// Update repo settings if needed
@@ -232,7 +232,7 @@ func SyncGitHubSettingsForRepo(
 	if hasDiff {
 		_, _, err = ghRepoClient.Repositories.Edit(ctx, repoOrg, repoName, repo)
 		if err != nil {
-			return fmt.Errorf("failed to edit repo settings %s/%s: %s", repoOrg, repoName, err)
+			return fmt.Errorf("failed to edit repo settings %s/%s: %w", repoOrg, repoName, err)
 		}
 	} else {
 		log.Info(
@@ -245,7 +245,7 @@ func SyncGitHubSettingsForRepo(
 	// Update rulesets if needed
 	rulesets, _, err := ghRepoClient.Repositories.GetAllRulesets(ctx, repoOrg, repoName, nil)
 	if err != nil {
-		return fmt.Errorf("failed to get rulesets for %s/%s: %s", repoOrg, repoName, err)
+		return fmt.Errorf("failed to get rulesets for %s/%s: %w", repoOrg, repoName, err)
 	}
 	var defaultRuleset *github.RepositoryRuleset
 	for _, ruleset := range rulesets {
@@ -253,7 +253,7 @@ func SyncGitHubSettingsForRepo(
 			// The ruleset list api does not return full details. Call the get api here
 			defaultRuleset, _, err = ghRepoClient.Repositories.GetRuleset(ctx, repoOrg, repoName, *ruleset.ID, false)
 			if err != nil {
-				return fmt.Errorf("failed to get ruleset for %s/%s: %s", repoOrg, repoName, err)
+				return fmt.Errorf("failed to get ruleset for %s/%s: %w", repoOrg, repoName, err)
 			}
 			break
 		}
@@ -267,7 +267,7 @@ func SyncGitHubSettingsForRepo(
 		)
 		_, _, err := ghRepoClient.Repositories.CreateRuleset(ctx, repoOrg, repoName, jettisonRuleset)
 		if err != nil {
-			return fmt.Errorf("failed to create repo rulesets %s/%s: %s", repoOrg, repoName, err)
+			return fmt.Errorf("failed to create repo rulesets %s/%s: %w", repoOrg, repoName, err)
 		}
 	} else {
 		log.Info(
@@ -537,7 +537,7 @@ func SyncGitHubSettingsForRepo(
 		if hasDiff {
 			_, _, err := ghRepoClient.Repositories.UpdateRuleset(ctx, repoOrg, repoName, *defaultRuleset.ID, *defaultRuleset)
 			if err != nil {
-				return fmt.Errorf("failed to edit repo rulesets %s/%s: %s", repoOrg, repoName, err)
+				return fmt.Errorf("failed to edit repo rulesets %s/%s: %w", repoOrg, repoName, err)
 			}
 		} else {
 			log.Info(

@@ -63,7 +63,7 @@ func (s *FlowWebServer) SetupWithManager(mgr ctrl.Manager) error {
 	mysqlWorkflows, err := getWorkflowsFromMysql(s.WorkflowMysqlAddress)
 	if err != nil {
 		return fmt.Errorf(
-			"failed to fetch mysql workflows from %s: %s",
+			"failed to fetch mysql workflows from %s: %w",
 			s.WorkflowMysqlAddress,
 			err,
 		)
@@ -83,24 +83,24 @@ func (s *FlowWebServer) SetupWithManager(mgr ctrl.Manager) error {
 	// Load the argocd key
 	argocdCredBytes, err := os.ReadFile(s.ArgoCDKey)
 	if err != nil {
-		return fmt.Errorf("failed to read ArgoCD key: %s", err)
+		return fmt.Errorf("failed to read ArgoCD key: %w", err)
 	}
 	s.syncClient, err = argosync.NewSyncClient(strings.TrimSpace(string(argocdCredBytes)))
 	if err != nil {
-		return fmt.Errorf("failed to create ArgoCD sync client: %s", err)
+		return fmt.Errorf("failed to create ArgoCD sync client: %w", err)
 	}
 
 	// Create a separate client for pod logs
 	// See https://github.com/kubernetes-sigs/controller-runtime/issues/452
 	kubeClient, err := corev1client.NewForConfigAndClient(mgr.GetConfig(), mgr.GetHTTPClient())
 	if err != nil {
-		return fmt.Errorf("failed to create kube client: %s", err)
+		return fmt.Errorf("failed to create kube client: %w", err)
 	}
 
 	// Set up server
 	serverListener, err := net.Listen("tcp", s.BindAddress)
 	if err != nil {
-		return fmt.Errorf("webserver failed to listen: %s", err)
+		return fmt.Errorf("webserver failed to listen: %w", err)
 	}
 
 	mux := http.NewServeMux()
@@ -120,7 +120,7 @@ func (s *FlowWebServer) SetupWithManager(mgr ctrl.Manager) error {
 		Listener: serverListener,
 	})
 	if err != nil {
-		return fmt.Errorf("failed to add webserver to manager: %s", err)
+		return fmt.Errorf("failed to add webserver to manager: %w", err)
 	}
 
 	// Set up watcher to send updates
@@ -143,7 +143,7 @@ func (s *FlowWebServer) SetupWithManager(mgr ctrl.Manager) error {
 	}
 	err = flowWatcher.setupWatcher()
 	if err != nil {
-		return fmt.Errorf("failed to set up watcher for webserver: %s", err)
+		return fmt.Errorf("failed to set up watcher for webserver: %w", err)
 	}
 	s.flowWatcher = flowWatcher
 	return nil

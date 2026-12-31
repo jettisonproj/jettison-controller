@@ -22,7 +22,7 @@ func (c *FlowClient) Create(flowFilePath string) error {
 	err := c.client.Create(flowUrl, flowFilePath)
 
 	if err != nil {
-		return fmt.Errorf("failed to create flow: %s", err)
+		return fmt.Errorf("failed to create flow: %w", err)
 	}
 	return nil
 }
@@ -31,7 +31,7 @@ func (c *FlowClient) Delete(flowName string) error {
 	flowUrl := c.getFlowUrl(flowName)
 	err := c.client.Delete(flowUrl)
 	if err != nil {
-		return fmt.Errorf("failed to delete flow: %s", err)
+		return fmt.Errorf("failed to delete flow: %w", err)
 	}
 	return nil
 }
