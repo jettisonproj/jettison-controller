@@ -360,7 +360,7 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 		}
 
 		var webMessage WebMessage
-		if err := json.Unmarshal(message, &webMessage); err != nil {
+		if err := json.Unmarshal(message, &webMessage, json.RejectUnknownMembers(true)); err != nil {
 			s.sendWebErrorAndClose(
 				conn,
 				err,
