@@ -3,7 +3,9 @@ package v1alpha1
 import (
 	"fmt"
 	"maps"
+	"path"
 	"slices"
+	"strings"
 
 	v1alpha1base "github.com/jettisonproj/jettison-controller/api/v1alpha1/base"
 	"github.com/jettisonproj/jettison-controller/internal/gitutil"
@@ -111,18 +113,46 @@ func validateStepFields(
 
 		switch step := steps[i].(type) {
 		case *DockerBuildStep:
-			continue
+			if *step.DockerfilePath == "" {
+				return nil, fmt.Errorf("step has empty dockerfilePath: %s", stepName)
+			}
+			if isInvalidRelativePath(*step.DockerfilePath) {
+				return nil, fmt.Errorf("invalid relative dockerfilePath for step %s: %s", stepName, *step.DockerfilePath)
+			}
+			if isInvalidRelativePath(*step.DockerContextDir) {
+				return nil, fmt.Errorf("invalid relative dockerContextDir for step %s: %s", stepName, *step.DockerContextDir)
+			}
 		case *ArgoCDStep:
 			if err := validateRepoUrlForTrigger(step.RepoUrl, baseTrigger); err != nil {
 				return nil, fmt.Errorf("failed to validate argocd repo url: %w", err)
+			}
+			if step.RepoPath == "" {
+				return nil, fmt.Errorf("step has empty repoPath: %s", stepName)
+			}
+			if isInvalidRelativePath(step.RepoPath) {
+				return nil, fmt.Errorf("invalid relative repoPath for step %s: %s", stepName, step.RepoPath)
 			}
 		case *PreviewEnvStep:
 			if err := validateRepoUrlForTrigger(step.RepoUrl, baseTrigger); err != nil {
 				return nil, fmt.Errorf("failed to validate preview env repo url: %w", err)
 			}
+			if step.RepoPath == "" {
+				return nil, fmt.Errorf("step has empty repoPath: %s", stepName)
+			}
+			if isInvalidRelativePath(step.RepoPath) {
+				return nil, fmt.Errorf("invalid relative repoPath for step %s: %s", stepName, step.RepoPath)
+			}
 		case *GitHubCreatePrStep:
 			if err := validateRepoUrlForTrigger(step.RepoUrl, baseTrigger); err != nil {
 				return nil, fmt.Errorf("failed to validate create pr repo url: %w", err)
+			}
+			if len(step.FilePaths) == 0 {
+				return nil, fmt.Errorf("empty file paths for step: %s", stepName)
+			}
+			for _, p := range step.FilePaths {
+				if isInvalidRelativePath(p) {
+					return nil, fmt.Errorf("invalid file path for step %s: %s", stepName, p)
+				}
 			}
 		default:
 			return nil, fmt.Errorf("unknown step type: %T", step)
@@ -189,4 +219,8 @@ func validateStepsCycle(
 	}
 
 	return nil
+}
+
+func isInvalidRelativePath(p string) bool {
+	return path.IsAbs(p) || strings.Contains(p, "..")
 }
