@@ -14,6 +14,7 @@ func getSensorDependencies(flowTrigger v1alpha1base.BaseTrigger) ([]eventsv1.Eve
 	var sensorDependencies []eventsv1.EventDependency
 	switch trigger := flowTrigger.(type) {
 	case *v1alpha1.GitHubPullRequestTrigger:
+		repoUrlQuoted := quoteExactMeta(trigger.RepoUrl)
 		sensorDependency := eventsv1.EventDependency{
 			Name:            "github-event-dep",
 			EventSourceName: "github",
@@ -38,7 +39,17 @@ func getSensorDependencies(flowTrigger v1alpha1base.BaseTrigger) ([]eventsv1.Eve
 					{
 						Path:  "body.repository.clone_url",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{quoteExactMeta(trigger.RepoUrl)},
+						Value: []string{repoUrlQuoted},
+					},
+					{
+						Path:  "body.pull_request.base.repo.clone_url",
+						Type:  eventsv1.JSONTypeString,
+						Value: []string{repoUrlQuoted},
+					},
+					{
+						Path:  "body.pull_request.head.repo.clone_url",
+						Type:  eventsv1.JSONTypeString,
+						Value: []string{repoUrlQuoted},
 					},
 				},
 			},
@@ -71,6 +82,7 @@ func getSensorDependencies(flowTrigger v1alpha1base.BaseTrigger) ([]eventsv1.Eve
 		}
 		sensorDependencies = append(sensorDependencies, sensorDependency)
 	case *v1alpha1.GiteaPullRequestTrigger:
+		repoUrlQuoted := quoteExactMeta(trigger.RepoUrl)
 		sensorDependency := eventsv1.EventDependency{
 			Name:            "gitea-event-dep",
 			EventSourceName: "gitea",
@@ -95,7 +107,17 @@ func getSensorDependencies(flowTrigger v1alpha1base.BaseTrigger) ([]eventsv1.Eve
 					{
 						Path:  "body.repository.clone_url",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{quoteExactMeta(trigger.RepoUrl)},
+						Value: []string{repoUrlQuoted},
+					},
+					{
+						Path:  "body.pull_request.base.repo.clone_url",
+						Type:  eventsv1.JSONTypeString,
+						Value: []string{repoUrlQuoted},
+					},
+					{
+						Path:  "body.pull_request.head.repo.clone_url",
+						Type:  eventsv1.JSONTypeString,
+						Value: []string{repoUrlQuoted},
 					},
 				},
 			},
