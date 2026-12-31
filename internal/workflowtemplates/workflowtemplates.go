@@ -36,6 +36,7 @@ type WorkflowTemplates struct {
 	DockerBuildTemplate         workflowsv1.Template
 	ArgoCDGithubTemplate        workflowsv1.Template
 	ArgoCDGiteaTemplate         workflowsv1.Template
+	PreviewEnvTemplate          workflowsv1.Template
 	GitHubCreatePrTemplate      workflowsv1.Template
 	GiteaCreatePrTemplate       workflowsv1.Template
 	GitHubCheckCompleteTemplate workflowsv1.Template
@@ -56,6 +57,11 @@ func NewWorkflowTemplates(
 	// Deploy Step Image for ArgoCD Config Update
 	deployStepsArgoCDImage := fmt.Sprintf(
 		"%sjettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707",
+		imageRegistry,
+	)
+	// Deploy Step Image for Preview Env
+	deployStepsPreviewEnvImage := fmt.Sprintf(
+		"%sjettisonproj/deploy-steps/preview-env:d4df24c465874c02ce2afa37635163c6fd4625d4",
 		imageRegistry,
 	)
 	// Deploy Step Image for Docker Build Diff Check
@@ -655,6 +661,70 @@ func NewWorkflowTemplates(
 		},
 	}
 
+	// deploy-step-preview-env
+	// Deploy an image revision to the ephemeral/preview resources.
+	// Uses the specified deploy-repo as a the base manifests. Names will
+	// be substituted (e.g. with pr number or commit sha suffix) to ensure
+	// they are unique and can be deployed on each PR
+	previewEnvTemplate := workflowsv1.Template{
+		Name: "deploy-step-preview-env",
+		Inputs: workflowsv1.Inputs{
+			Parameters: []workflowsv1.Parameter{
+				// deploy-repo - the repo containing the argo configs
+				{
+					Name: "deploy-repo",
+				},
+				// deploy-revision - the deploy-repo revision to update
+				{
+					Name: "deploy-revision",
+				},
+				// resource-path - the path containing the resources to update
+				{
+					Name: "resource-path",
+				},
+				// image-repo - the target image repo prefix which will be updated in the argo configs
+				{
+					Name: "image-repo",
+				},
+				// build-revision - the target build revision used to update the argo configs
+				{
+					Name: "build-revision",
+				},
+				// dockerfile-dir - the target image repo suffix which will be updated in the argo configs
+				{
+					Name: "dockerfile-dir",
+				},
+				// image-registry - the image registry used for updating images
+				{
+					Name:  "image-registry",
+					Value: workflowsv1.AnyStringPtr(imageRegistry),
+				},
+			},
+		},
+		Container: &corev1.Container{
+			Image: deployStepsPreviewEnvImage,
+			Command: []string{
+				"./deploy-step-preview-env.sh",
+			},
+			Args: []string{
+				"--repo-url",
+				"{{inputs.parameters.deploy-repo}}",
+				"--repo-branch",
+				"{{inputs.parameters.deploy-revision}}",
+				"--resource-path",
+				"{{inputs.parameters.resource-path}}",
+				"--image-registry",
+				"{{inputs.parameters.image-registry}}",
+				"--image-repo-prefix",
+				"{{inputs.parameters.image-repo}}",
+				"--image-tag",
+				"{{inputs.parameters.build-revision}}",
+				"--image-repo-suffix",
+				"{{inputs.parameters.dockerfile-dir}}",
+			},
+		},
+	}
+
 	// deploy-step-create-github-pr
 	// Create a PR in a specified GitHub repo after substituting the image tag
 	githubCreatePrTemplate := workflowsv1.Template{
@@ -1002,6 +1072,7 @@ func NewWorkflowTemplates(
 		DockerBuildTemplate:         dockerBuildTemplate,
 		ArgoCDGithubTemplate:        argoCDGithubTemplate,
 		ArgoCDGiteaTemplate:         argoCDGiteaTemplate,
+		PreviewEnvTemplate:          previewEnvTemplate,
 		GitHubCreatePrTemplate:      githubCreatePrTemplate,
 		GiteaCreatePrTemplate:       giteaCreatePrTemplate,
 		GiteaCheckCompleteTemplate:  giteaCheckCompleteTemplate,
@@ -1018,6 +1089,7 @@ func NewWorkflowTemplates(
 					dockerBuildTemplate,
 					argoCDGithubTemplate,
 					argoCDGiteaTemplate,
+					previewEnvTemplate,
 					githubCreatePrTemplate,
 					giteaCreatePrTemplate,
 					githubCheckCompleteTemplate,

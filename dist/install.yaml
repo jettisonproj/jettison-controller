@@ -269,7 +269,6 @@ rules:
   - namespaces
   - pods
   - pods/log
-  - services
   verbs:
   - get
   - list
@@ -279,6 +278,7 @@ rules:
   resources:
   - persistentvolumeclaims
   - serviceaccounts
+  - services
   verbs:
   - create
   - get
@@ -311,8 +311,11 @@ rules:
   resources:
   - deployments
   verbs:
+  - create
   - get
   - list
+  - patch
+  - update
   - watch
 - apiGroups:
   - argoproj.io
@@ -359,8 +362,11 @@ rules:
   resources:
   - httproutes
   verbs:
+  - create
   - get
   - list
+  - patch
+  - update
   - watch
 - apiGroups:
   - rbac.authorization.k8s.io

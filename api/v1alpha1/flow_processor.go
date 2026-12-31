@@ -148,7 +148,7 @@ func propagatePushImage(
 	var stepsWithPushImage []string
 	for i := range steps {
 		switch step := steps[i].(type) {
-		case *ArgoCDStep, *GitHubCreatePrStep:
+		case *ArgoCDStep, *GitHubCreatePrStep, *PreviewEnvStep:
 			stepsWithPushImage = append(stepsWithPushImage, step.GetDependsOn()...)
 		}
 	}
