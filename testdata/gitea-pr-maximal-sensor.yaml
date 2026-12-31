@@ -149,7 +149,7 @@ spec:
                       - "--base-revision-ref"
                       - "{{inputs.parameters.base-revision-ref}}"
                       name: "docker-build-diff-check"
-                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:27b7027460158b0716715f1dbedadcb8b6e24dde"
+                      image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:d5b66780febb69465081f7631511c5f7a1929c7d"
                       volumeMounts:
                       - mountPath: /volume-mount-path-1
                         name: volume-mount-1
