@@ -119,20 +119,13 @@ func NewWorkflowTemplates(
 			},
 			Args: []string{
 				"github-start",
-				"--app-id",
-				"{{inputs.parameters.github-app-id}}",
-				"--key-path",
-				"/github-key/private-key.pem",
-				"--repo-short",
-				"{{inputs.parameters.repo-short}}",
-				"--details-url",
-				"{{inputs.parameters.workflow-url}}",
-				"--event-type",
-				"{{inputs.parameters.event-type}}",
-				"--head-sha",
-				"{{inputs.parameters.revision}}",
-				"--output-file",
-				"/tmp/check-run-id.txt",
+				"--app-id", "{{inputs.parameters.github-app-id}}",
+				"--key-path", "/github-key/private-key.pem",
+				"--repo-short", "{{inputs.parameters.repo-short}}",
+				"--details-url", "{{inputs.parameters.workflow-url}}",
+				"--event-type", "{{inputs.parameters.event-type}}",
+				"--head-sha", "{{inputs.parameters.revision}}",
+				"--output-file", "/tmp/check-run-id.txt",
 			},
 			VolumeMounts: []corev1.VolumeMount{
 				{
@@ -199,18 +192,12 @@ func NewWorkflowTemplates(
 			},
 			Args: []string{
 				"gitea-start",
-				"--gitea-base-url",
-				"http://gitea.gitea:3000",
-				"--config-path",
-				"/gitea-key/config.json",
-				"--repo-short",
-				"{{inputs.parameters.repo-short}}",
-				"--details-url",
-				"{{inputs.parameters.workflow-url}}",
-				"--event-type",
-				"{{inputs.parameters.event-type}}",
-				"--head-sha",
-				"{{inputs.parameters.revision}}",
+				"--gitea-base-url", "http://gitea.gitea:3000",
+				"--config-path", "/gitea-key/config.json",
+				"--repo-short", "{{inputs.parameters.repo-short}}",
+				"--details-url", "{{inputs.parameters.workflow-url}}",
+				"--event-type", "{{inputs.parameters.event-type}}",
+				"--head-sha", "{{inputs.parameters.revision}}",
 			},
 			VolumeMounts: []corev1.VolumeMount{
 				{
@@ -296,16 +283,16 @@ func NewWorkflowTemplates(
 						"./docker-build-diff-check.sh",
 					},
 					Args: []string{
-						"{{inputs.parameters.repo}}",
-						"/workspace",
-						"{{inputs.parameters.revision}}",
-						"{{inputs.parameters.revision-ref}}",
-						"{{inputs.parameters.dockerfile-path}}",
-						"{{inputs.parameters.docker-context-dir}}",
-						"/workspace/jettison-deploy-step-status.txt",
-						"/repo",
-						"{{inputs.parameters.base-revision}}",
-						"{{inputs.parameters.base-revision-ref}}",
+						"--repo-url", "{{inputs.parameters.repo}}",
+						"--clone-path", "/workspace",
+						"--head-revision-hash", "{{inputs.parameters.revision}}",
+						"--head-revision-ref", "{{inputs.parameters.revision-ref}}",
+						"--dockerfile", "{{inputs.parameters.dockerfile-path}}",
+						"--docker-context-dir", "{{inputs.parameters.docker-context-dir}}",
+						"--status-file", "/workspace/jettison-deploy-step-status.txt",
+						"--repo-override-dir", "/repo",
+						"--base-revision-hash", "{{inputs.parameters.base-revision}}",
+						"--base-revision-ref", "{{inputs.parameters.base-revision-ref}}",
 					},
 				},
 				{
@@ -474,34 +461,20 @@ func NewWorkflowTemplates(
 			},
 			Args: []string{
 				"github",
-				"--repo-url",
-				"{{inputs.parameters.deploy-repo}}",
-				"--repo-branch",
-				"{{inputs.parameters.deploy-revision}}",
-				"--app-id",
-				"{{inputs.parameters.github-app-id}}",
-				"--app-user-id",
-				"{{inputs.parameters.github-app-user-id}}",
-				"--app-user-name",
-				"{{inputs.parameters.github-app-user-name}}",
-				"--key-path",
-				"/github-key/private-key.pem",
-				"--resource-path",
-				"{{inputs.parameters.resource-path}}",
-				"--image-registry",
-				"{{inputs.parameters.image-registry}}",
-				"--image-repo-prefix",
-				"{{inputs.parameters.image-repo}}",
-				"--image-tag",
-				"{{inputs.parameters.build-revision}}",
-				"--image-repo-suffix",
-				"{{inputs.parameters.dockerfile-dir}}",
-				"--argocd-app-namespace",
-				"{{inputs.parameters.argocd-app-namespace}}",
-				"--argocd-app-name",
-				"{{inputs.parameters.argocd-app-name}}",
-				"--status-file",
-				"/tmp/jettison-deploy-step-status.txt",
+				"--repo-url", "{{inputs.parameters.deploy-repo}}",
+				"--repo-branch", "{{inputs.parameters.deploy-revision}}",
+				"--app-id", "{{inputs.parameters.github-app-id}}",
+				"--app-user-id", "{{inputs.parameters.github-app-user-id}}",
+				"--app-user-name", "{{inputs.parameters.github-app-user-name}}",
+				"--key-path", "/github-key/private-key.pem",
+				"--resource-path", "{{inputs.parameters.resource-path}}",
+				"--image-registry", "{{inputs.parameters.image-registry}}",
+				"--image-repo-prefix", "{{inputs.parameters.image-repo}}",
+				"--image-tag", "{{inputs.parameters.build-revision}}",
+				"--image-repo-suffix", "{{inputs.parameters.dockerfile-dir}}",
+				"--argocd-app-namespace", "{{inputs.parameters.argocd-app-namespace}}",
+				"--argocd-app-name", "{{inputs.parameters.argocd-app-name}}",
+				"--status-file", "/tmp/jettison-deploy-step-status.txt",
 			},
 			VolumeMounts: []corev1.VolumeMount{
 				{
@@ -596,30 +569,18 @@ func NewWorkflowTemplates(
 			},
 			Args: []string{
 				"gitea",
-				"--repo-url",
-				"{{inputs.parameters.deploy-repo}}",
-				"--repo-branch",
-				"{{inputs.parameters.deploy-revision}}",
-				"--gitea-base-url",
-				"http://gitea.gitea:3000",
-				"--config-path",
-				"/gitea-key/config.json",
-				"--resource-path",
-				"{{inputs.parameters.resource-path}}",
-				"--image-registry",
-				"{{inputs.parameters.image-registry}}",
-				"--image-repo-prefix",
-				"{{inputs.parameters.image-repo}}",
-				"--image-tag",
-				"{{inputs.parameters.build-revision}}",
-				"--image-repo-suffix",
-				"{{inputs.parameters.dockerfile-dir}}",
-				"--argocd-app-namespace",
-				"{{inputs.parameters.argocd-app-namespace}}",
-				"--argocd-app-name",
-				"{{inputs.parameters.argocd-app-name}}",
-				"--status-file",
-				"/tmp/jettison-deploy-step-status.txt",
+				"--repo-url", "{{inputs.parameters.deploy-repo}}",
+				"--repo-branch", "{{inputs.parameters.deploy-revision}}",
+				"--gitea-base-url", "http://gitea.gitea:3000",
+				"--config-path", "/gitea-key/config.json",
+				"--resource-path", "{{inputs.parameters.resource-path}}",
+				"--image-registry", "{{inputs.parameters.image-registry}}",
+				"--image-repo-prefix", "{{inputs.parameters.image-repo}}",
+				"--image-tag", "{{inputs.parameters.build-revision}}",
+				"--image-repo-suffix", "{{inputs.parameters.dockerfile-dir}}",
+				"--argocd-app-namespace", "{{inputs.parameters.argocd-app-namespace}}",
+				"--argocd-app-name", "{{inputs.parameters.argocd-app-name}}",
+				"--status-file", "/tmp/jettison-deploy-step-status.txt",
 			},
 			VolumeMounts: []corev1.VolumeMount{
 				{
@@ -663,38 +624,38 @@ func NewWorkflowTemplates(
 
 	// deploy-step-preview-env
 	// Deploy an image revision to the ephemeral/preview resources.
-	// Uses the specified deploy-repo as a the base manifests. Names will
+	// Uses the specified deploy-repo as the base manifests. Names will
 	// be substituted (e.g. with pr number or commit sha suffix) to ensure
 	// they are unique and can be deployed on each PR
 	previewEnvTemplate := workflowsv1.Template{
 		Name: "deploy-step-preview-env",
 		Inputs: workflowsv1.Inputs{
 			Parameters: []workflowsv1.Parameter{
-				// deploy-repo - the repo containing the argo configs
+				// deploy-repo - the repo containing the base manifest configs
 				{
 					Name: "deploy-repo",
 				},
-				// deploy-revision - the deploy-repo revision to update
+				// deploy-revision - the deploy-repo revision to clone
 				{
 					Name: "deploy-revision",
 				},
-				// resource-path - the path containing the resources to update
+				// resource-path - the path containing the base manifest configs
 				{
 					Name: "resource-path",
 				},
-				// image-repo - the target image repo prefix which will be updated in the argo configs
+				// image-repo - the target image repo prefix which will be applied on the base manifests
 				{
 					Name: "image-repo",
 				},
-				// build-revision - the target build revision used to update the argo configs
+				// build-revision - the target build revision which will be applied on the base manifests
 				{
 					Name: "build-revision",
 				},
-				// dockerfile-dir - the target image repo suffix which will be updated in the argo configs
+				// dockerfile-dir - the target image repo suffix which will be applied on the base manifests
 				{
 					Name: "dockerfile-dir",
 				},
-				// image-registry - the image registry used for updating images
+				// image-registry - the image registry which will be applied on the base manifests
 				{
 					Name:  "image-registry",
 					Value: workflowsv1.AnyStringPtr(imageRegistry),
@@ -707,20 +668,13 @@ func NewWorkflowTemplates(
 				"./deploy-step-preview-env.sh",
 			},
 			Args: []string{
-				"--repo-url",
-				"{{inputs.parameters.deploy-repo}}",
-				"--repo-branch",
-				"{{inputs.parameters.deploy-revision}}",
-				"--resource-path",
-				"{{inputs.parameters.resource-path}}",
-				"--image-registry",
-				"{{inputs.parameters.image-registry}}",
-				"--image-repo-prefix",
-				"{{inputs.parameters.image-repo}}",
-				"--image-tag",
-				"{{inputs.parameters.build-revision}}",
-				"--image-repo-suffix",
-				"{{inputs.parameters.dockerfile-dir}}",
+				"--repo-url", "{{inputs.parameters.deploy-repo}}",
+				"--repo-branch", "{{inputs.parameters.deploy-revision}}",
+				"--resource-path", "{{inputs.parameters.resource-path}}",
+				"--image-registry", "{{inputs.parameters.image-registry}}",
+				"--image-repo-prefix", "{{inputs.parameters.image-repo}}",
+				"--image-tag", "{{inputs.parameters.build-revision}}",
+				"--image-repo-suffix", "{{inputs.parameters.dockerfile-dir}}",
 			},
 		},
 	}
@@ -954,20 +908,13 @@ func NewWorkflowTemplates(
 			},
 			Args: []string{
 				"github-complete",
-				"--app-id",
-				"{{inputs.parameters.github-app-id}}",
-				"--key-path",
-				"/github-key/private-key.pem",
-				"--repo-short",
-				"{{inputs.parameters.repo-short}}",
-				"--details-url",
-				"{{inputs.parameters.workflow-url}}",
-				"--event-type",
-				"{{inputs.parameters.event-type}}",
-				"--check-run-id",
-				"{{inputs.parameters.check-run-id}}",
-				"--workflow-status",
-				"{{inputs.parameters.workflow-status}}",
+				"--app-id", "{{inputs.parameters.github-app-id}}",
+				"--key-path", "/github-key/private-key.pem",
+				"--repo-short", "{{inputs.parameters.repo-short}}",
+				"--details-url", "{{inputs.parameters.workflow-url}}",
+				"--event-type", "{{inputs.parameters.event-type}}",
+				"--check-run-id", "{{inputs.parameters.check-run-id}}",
+				"--workflow-status", "{{inputs.parameters.workflow-status}}",
 			},
 			VolumeMounts: []corev1.VolumeMount{
 				{
@@ -1026,20 +973,13 @@ func NewWorkflowTemplates(
 			Args: []string{
 
 				"gitea-complete",
-				"--gitea-base-url",
-				"http://gitea.gitea:3000",
-				"--config-path",
-				"/gitea-key/config.json",
-				"--repo-short",
-				"{{inputs.parameters.repo-short}}",
-				"--details-url",
-				"{{inputs.parameters.workflow-url}}",
-				"--event-type",
-				"{{inputs.parameters.event-type}}",
-				"--head-sha",
-				"{{inputs.parameters.revision}}",
-				"--workflow-status",
-				"{{inputs.parameters.workflow-status}}",
+				"--gitea-base-url", "http://gitea.gitea:3000",
+				"--config-path", "/gitea-key/config.json",
+				"--repo-short", "{{inputs.parameters.repo-short}}",
+				"--details-url", "{{inputs.parameters.workflow-url}}",
+				"--event-type", "{{inputs.parameters.event-type}}",
+				"--head-sha", "{{inputs.parameters.revision}}",
+				"--workflow-status", "{{inputs.parameters.workflow-status}}",
 			},
 			VolumeMounts: []corev1.VolumeMount{
 				{
