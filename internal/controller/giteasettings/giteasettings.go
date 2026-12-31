@@ -37,6 +37,8 @@ type Client struct {
 type Config struct {
 	Token         string `json:"token"`
 	WebhookSecret string `json:"webhookSecret"`
+	Username      string `json:"username"`
+	Email         string `json:"email"`
 }
 
 func NewClientFromConfigFile(configPath string) (*Client, error) {
