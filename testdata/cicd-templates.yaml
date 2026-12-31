@@ -114,19 +114,29 @@ spec:
     containerSet:
       containers:
       - name: docker-build-diff-check
-        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:27b7027460158b0716715f1dbedadcb8b6e24dde"
+        image: "ghcr.io/jettisonproj/deploy-steps/docker-build-diff-check:d5b66780febb69465081f7631511c5f7a1929c7d"
         command:
         - "./docker-build-diff-check.sh"
         args:
+        - "--repo-url"
         - "{{inputs.parameters.repo}}"
+        - "--clone-path"
         - "/workspace"
+        - "--head-revision-hash"
         - "{{inputs.parameters.revision}}"
+        - "--head-revision-ref"
         - "{{inputs.parameters.revision-ref}}"
+        - "--dockerfile"
         - "{{inputs.parameters.dockerfile-path}}"
+        - "--docker-context-dir"
         - "{{inputs.parameters.docker-context-dir}}"
+        - "--status-file"
         - "/workspace/jettison-deploy-step-status.txt"
+        - "--repo-override-dir"
         - "/repo"
+        - "--base-revision-hash"
         - "{{inputs.parameters.base-revision}}"
+        - "--base-revision-ref"
         - "{{inputs.parameters.base-revision-ref}}"
       - name: main
         image: "ghcr.io/jettisonproj/deploy-steps/docker-build:eec6bf9415a0ff11549e3ff0499bf526e398d30e"
