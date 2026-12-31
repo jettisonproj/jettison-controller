@@ -24,7 +24,7 @@ type BaseTriggerFields struct {
 	TriggerName string `json:"triggerName"`
 	// The type of trigger for the flow
 	TriggerSource string `json:"triggerSource"`
-	// The url of the repo.
+	// The url of the repo. Must be in canonical format, including the .git suffix,
 	// GitHub example: https://github.com/jettisonproj/rollouts-demo.git
 	// Gitea example: http://gitea.gitea:3000/jettisonproj/rollouts-demo.git
 	RepoUrl string `json:"repoUrl"`

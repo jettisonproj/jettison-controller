@@ -123,7 +123,7 @@ type ArgoCDStep struct {
 	BaseStepFields
 
 	// The url of the ArgoCD config repo. For example: https://github.com/jettisonproj/rollouts-demo-argo-configs.git
-	// todo need to ensure this is in canonical format
+	// Must be in canonical format, including the .git suffix
 	RepoUrl string `json:"repoUrl"`
 	// The path of the k8s resources to update in the ArgoCD config repo.
 	// This can be a directory such as dev, staging, prod. It can also be
@@ -146,7 +146,7 @@ type PreviewEnvStep struct {
 
 	// The url of the repo with base manifest. Typically the same repo as argo configs.
 	// For example: https://github.com/jettisonproj/rollouts-demo-argo-configs.git
-	// todo need to ensure this is in canonical format
+	// Must be in canonical format, including the .git suffix
 	RepoUrl string `json:"repoUrl"`
 	// The path of the k8s resources to create. The step will give the resources unique
 	// names (e.g. with a pr number or commit sha suffix), so that they can be created
@@ -165,7 +165,7 @@ type GitHubCreatePrStep struct {
 	BaseStepFields
 
 	// The url of the repo to update. For example: https://github.com/jettisonproj/deploy-steps.git
-	// todo need to ensure this is in canonical format
+	// Must be in canonical format, including the .git suffix
 	RepoUrl string `json:"repoUrl"`
 	// Optional base ref of the repo to update. This is typically the default
 	// branch name such as "main" or "master"
