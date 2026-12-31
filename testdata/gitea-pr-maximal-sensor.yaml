@@ -34,6 +34,14 @@ spec:
             type: string
             value:
               - ^http://gitea\.gitea:3000/jettisonproj/rollouts-demo\.git$
+          - path: body.pull_request.base.repo.clone_url
+            type: string
+            value:
+              - ^http://gitea\.gitea:3000/jettisonproj/rollouts-demo\.git$
+          - path: body.pull_request.head.repo.clone_url
+            type: string
+            value:
+              - ^http://gitea\.gitea:3000/jettisonproj/rollouts-demo\.git$
   triggers:
     - template:
         name: flow-trigger
