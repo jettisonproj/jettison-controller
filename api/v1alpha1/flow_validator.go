@@ -122,6 +122,34 @@ func validateStepFields(
 			if isInvalidRelativePath(*step.DockerContextDir) {
 				return nil, fmt.Errorf("invalid relative dockerContextDir for step %s: %s", stepName, *step.DockerContextDir)
 			}
+			if len(step.Artifacts) > 0 {
+				artifactKeys := make(map[string]bool, len(step.Artifacts))
+				for j := range step.Artifacts {
+					artifactKey := step.Artifacts[j].Key
+
+					if artifactKeys[artifactKey] {
+						return nil, fmt.Errorf("duplicate artifact key for step %s: %s", stepName, artifactKey)
+					}
+					artifactKeys[artifactKey] = true
+
+					if artifactKey == "" {
+						return nil, fmt.Errorf("empty artifact key for step %s: %s", stepName, artifactKey)
+					}
+					if isInvalidRelativePath(artifactKey) {
+						return nil, fmt.Errorf("invalid relative artifact key for step %s: %s", stepName, artifactKey)
+					}
+					artifactPath := step.Artifacts[j].Path
+					if artifactPath == "" {
+						return nil, fmt.Errorf("empty artifact path for step %s: %s", stepName, artifactPath)
+					}
+					if !path.IsAbs(artifactPath) {
+						return nil, fmt.Errorf("invalid non-absolute artifact path for step %s: %s", stepName, artifactPath)
+					}
+					if strings.Contains(artifactPath, "..") {
+						return nil, fmt.Errorf("invalid artifact path for step %s: %s", stepName, artifactPath)
+					}
+				}
+			}
 		case *ArgoCDStep:
 			if err := validateRepoUrlForTrigger(step.RepoUrl, baseTrigger); err != nil {
 				return nil, fmt.Errorf("failed to validate argocd repo url: %w", err)
