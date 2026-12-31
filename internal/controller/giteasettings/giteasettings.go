@@ -2,7 +2,7 @@ package giteasettings
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"net/http"
 	"os"
@@ -46,7 +46,7 @@ func NewClientFromConfigFile(configPath string) (*Client, error) {
 	}
 
 	var config Config
-	if err := json.Unmarshal(configBytes, &config); err != nil {
+	if err := json.Unmarshal(configBytes, &config, json.RejectUnknownMembers(true)); err != nil {
 		return nil, fmt.Errorf("failed to parse the Gitea config %s: %w", configPath, err)
 	}
 

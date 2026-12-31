@@ -2,7 +2,7 @@ package webserver
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"net"
 	"net/http"
@@ -199,7 +199,7 @@ func (s *FlowWebServer) handleFlow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = json.NewEncoder(w).Encode(flow)
+	err = json.MarshalWrite(w, flow)
 	if err != nil {
 		log.FromContext(ctx).Error(err, "failed to write response for flow", "namespace", namespace, "name", name)
 	}
@@ -236,7 +236,7 @@ func (s *FlowWebServer) handleApplication(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	err = json.NewEncoder(w).Encode(application)
+	err = json.MarshalWrite(w, application)
 	if err != nil {
 		log.FromContext(ctx).Info("failed to write response for application", "namespace", namespace, "name", name)
 	}
@@ -272,7 +272,7 @@ func (s *FlowWebServer) handlePod(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	err = json.NewEncoder(w).Encode(pod)
+	err = json.MarshalWrite(w, pod)
 	if err != nil {
 		log.FromContext(ctx).Info("failed to write response for pod", "namespace", namespace, "name", name)
 	}
@@ -308,7 +308,7 @@ func (s *FlowWebServer) handleRollout(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	err = json.NewEncoder(w).Encode(rollout)
+	err = json.MarshalWrite(w, rollout)
 	if err != nil {
 		log.FromContext(ctx).Info("failed to write response for rollout", "namespace", namespace, "name", name)
 	}
@@ -335,7 +335,7 @@ func (s *FlowWebServer) handleWorkflow(w http.ResponseWriter, r *http.Request) {
 			)
 			mysqlWorkflow, found := s.getMysqlWorkflow(namespace, name)
 			if found {
-				err := json.NewEncoder(w).Encode(mysqlWorkflow)
+				err := json.MarshalWrite(w, mysqlWorkflow)
 				if err != nil {
 					log.FromContext(ctx).Info("failed to write response for mysql workflow", "namespace", namespace, "name", name)
 				}
@@ -357,7 +357,7 @@ func (s *FlowWebServer) handleWorkflow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = json.NewEncoder(w).Encode(workflow)
+	err = json.MarshalWrite(w, workflow)
 	if err != nil {
 		log.FromContext(ctx).Info("failed to write response for workflow", "namespace", namespace, "name", name)
 	}

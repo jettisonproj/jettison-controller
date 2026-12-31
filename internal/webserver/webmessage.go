@@ -1,7 +1,7 @@
 package webserver
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 )
 
 const (
@@ -12,8 +12,8 @@ const (
 )
 
 type WebMessage struct {
-	MessageType string          `json:"messageType"`
-	MessageData json.RawMessage `json:"messageData"`
+	MessageType string         `json:"messageType"`
+	MessageData jsontext.Value `json:"messageData"`
 }
 
 type ContainerLogMessageData struct {

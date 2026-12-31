@@ -1,7 +1,7 @@
 package v1alpha1
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"strings"
 
@@ -18,32 +18,32 @@ func (f Flow) parseTrigger() (v1alpha1base.BaseTrigger, error) {
 	rawTrigger := f.Spec.Triggers[0]
 
 	baseTrigger := BaseTriggerFields{}
-	if err := json.Unmarshal(rawTrigger.RawMessage, &baseTrigger); err != nil {
+	if err := json.Unmarshal(rawTrigger.Value, &baseTrigger); err != nil {
 		return nil, fmt.Errorf("failed to parse base trigger: %w", err)
 	}
 
 	switch baseTrigger.TriggerSource {
 	case gitHubPullRequestTriggerSource:
 		gitHubPullRequestTrigger := GitHubPullRequestTrigger{}
-		if err := json.Unmarshal(rawTrigger.RawMessage, &gitHubPullRequestTrigger); err != nil {
+		if err := json.Unmarshal(rawTrigger.Value, &gitHubPullRequestTrigger, json.RejectUnknownMembers(true)); err != nil {
 			return nil, fmt.Errorf("failed to parse GitHubPullRequestTrigger: %w", err)
 		}
 		return &gitHubPullRequestTrigger, nil
 	case gitHubPushTriggerSource:
 		gitHubPushTrigger := GitHubPushTrigger{}
-		if err := json.Unmarshal(rawTrigger.RawMessage, &gitHubPushTrigger); err != nil {
+		if err := json.Unmarshal(rawTrigger.Value, &gitHubPushTrigger, json.RejectUnknownMembers(true)); err != nil {
 			return nil, fmt.Errorf("failed to parse GitHubPushTrigger: %w", err)
 		}
 		return &gitHubPushTrigger, nil
 	case giteaPullRequestTriggerSource:
 		giteaPullRequestTrigger := GiteaPullRequestTrigger{}
-		if err := json.Unmarshal(rawTrigger.RawMessage, &giteaPullRequestTrigger); err != nil {
+		if err := json.Unmarshal(rawTrigger.Value, &giteaPullRequestTrigger, json.RejectUnknownMembers(true)); err != nil {
 			return nil, fmt.Errorf("failed to parse GiteaPullRequestTrigger: %w", err)
 		}
 		return &giteaPullRequestTrigger, nil
 	case giteaPushTriggerSource:
 		giteaPushTrigger := GiteaPushTrigger{}
-		if err := json.Unmarshal(rawTrigger.RawMessage, &giteaPushTrigger); err != nil {
+		if err := json.Unmarshal(rawTrigger.Value, &giteaPushTrigger, json.RejectUnknownMembers(true)); err != nil {
 			return nil, fmt.Errorf("failed to parse GiteaPushTrigger: %w", err)
 		}
 		return &giteaPushTrigger, nil
@@ -65,34 +65,34 @@ func (f Flow) parseSteps() ([]v1alpha1base.BaseStep, error) {
 	return steps, nil
 }
 
-func parseStep(rawStep RawMessage) (v1alpha1base.BaseStep, error) {
+func parseStep(rawStep Value) (v1alpha1base.BaseStep, error) {
 	baseStep := BaseStepFields{}
-	if err := json.Unmarshal(rawStep.RawMessage, &baseStep); err != nil {
+	if err := json.Unmarshal(rawStep.Value, &baseStep); err != nil {
 		return nil, fmt.Errorf("failed to parse base step: %w", err)
 	}
 
 	switch baseStep.StepSource {
 	case dockerBuildStepSource:
 		dockerBuildStep := DockerBuildStep{}
-		if err := json.Unmarshal(rawStep.RawMessage, &dockerBuildStep); err != nil {
+		if err := json.Unmarshal(rawStep.Value, &dockerBuildStep, json.RejectUnknownMembers(true)); err != nil {
 			return nil, fmt.Errorf("failed to parse DockerBuildStep: %w", err)
 		}
 		return &dockerBuildStep, nil
 	case argoCDStepSource:
 		argoCDStep := ArgoCDStep{}
-		if err := json.Unmarshal(rawStep.RawMessage, &argoCDStep); err != nil {
+		if err := json.Unmarshal(rawStep.Value, &argoCDStep, json.RejectUnknownMembers(true)); err != nil {
 			return nil, fmt.Errorf("failed to parse ArgoCDStep: %w", err)
 		}
 		return &argoCDStep, nil
 	case previewEnvStepSource:
 		previewEnvStep := PreviewEnvStep{}
-		if err := json.Unmarshal(rawStep.RawMessage, &previewEnvStep); err != nil {
+		if err := json.Unmarshal(rawStep.Value, &previewEnvStep, json.RejectUnknownMembers(true)); err != nil {
 			return nil, fmt.Errorf("failed to parse PreviewEnvStep: %w", err)
 		}
 		return &previewEnvStep, nil
 	case gitHubCreatePrStepSource:
 		gitHubCreatePrStep := GitHubCreatePrStep{}
-		if err := json.Unmarshal(rawStep.RawMessage, &gitHubCreatePrStep); err != nil {
+		if err := json.Unmarshal(rawStep.Value, &gitHubCreatePrStep, json.RejectUnknownMembers(true)); err != nil {
 			return nil, fmt.Errorf("failed to parse GitHubCreatePrStep: %w", err)
 		}
 		return &gitHubCreatePrStep, nil

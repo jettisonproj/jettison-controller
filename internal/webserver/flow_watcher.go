@@ -2,7 +2,7 @@ package webserver
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -375,7 +375,7 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 		switch webMessage.MessageType {
 		case CONTAINER_LOG_MESSAGE_TYPE:
 			var containerLogMessageData ContainerLogMessageData
-			if err := json.Unmarshal(webMessage.MessageData, &containerLogMessageData); err != nil {
+			if err := json.Unmarshal(webMessage.MessageData, &containerLogMessageData, json.RejectUnknownMembers(true)); err != nil {
 				s.sendWebErrorAndClose(
 					conn,
 					err,
@@ -391,7 +391,7 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 			continue
 		case RESOURCE_SUBSCRIPTION_MESSAGE_TYPE:
 			var resourceSubscription ResourceSubscription
-			if err := json.Unmarshal(webMessage.MessageData, &resourceSubscription); err != nil {
+			if err := json.Unmarshal(webMessage.MessageData, &resourceSubscription, json.RejectUnknownMembers(true)); err != nil {
 				s.sendWebErrorAndClose(
 					conn,
 					err,
@@ -407,7 +407,7 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 			continue
 		case SYNC_APPLICATION_MESSAGE_TYPE:
 			var syncApplicationMessageData SyncApplicationMessageData
-			if err := json.Unmarshal(webMessage.MessageData, &syncApplicationMessageData); err != nil {
+			if err := json.Unmarshal(webMessage.MessageData, &syncApplicationMessageData, json.RejectUnknownMembers(true)); err != nil {
 				s.sendWebErrorAndClose(
 					conn,
 					err,
@@ -423,7 +423,7 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 			continue
 		case RETRY_ROLLOUT_MESSAGE_TYPE:
 			var retryRolloutMessageData RetryRolloutMessageData
-			if err := json.Unmarshal(webMessage.MessageData, &retryRolloutMessageData); err != nil {
+			if err := json.Unmarshal(webMessage.MessageData, &retryRolloutMessageData, json.RejectUnknownMembers(true)); err != nil {
 				s.sendWebErrorAndClose(
 					conn,
 					err,
