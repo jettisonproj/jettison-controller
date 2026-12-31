@@ -22,11 +22,12 @@ func (f *Flow) PreProcessFlow() (v1alpha1base.BaseTrigger, []v1alpha1base.BaseSt
 		return nil, nil, fmt.Errorf("failed to apply defaults to Flow: %w", err)
 	}
 
-	if err := f.validate(flowTrigger, flowSteps); err != nil {
+	stepsByName, reverseDepsByName, err := f.validate(flowTrigger, flowSteps)
+	if err != nil {
 		return nil, nil, fmt.Errorf("failed to validate Flow: %w", err)
 	}
 
-	err = preProcessFlowSteps(flowSteps)
+	err = preProcessFlowSteps(flowSteps, stepsByName, reverseDepsByName)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to preprocess flow steps: %w", err)
 	}
@@ -34,20 +35,11 @@ func (f *Flow) PreProcessFlow() (v1alpha1base.BaseTrigger, []v1alpha1base.BaseSt
 	return flowTrigger, flowSteps, nil
 }
 
-func preProcessFlowSteps(steps []v1alpha1base.BaseStep) error {
-	// Create helper maps: stepsByName, reverseDepsByName
-	stepsByName := make(map[string]v1alpha1base.BaseStep)
-	reverseDepsByName := make(map[string][]string)
-	for i := range steps {
-		stepName := steps[i].GetStepName()
-		stepsByName[stepName] = steps[i]
-
-		dependsOn := steps[i].GetDependsOn()
-		for j := range dependsOn {
-			dep := dependsOn[j]
-			reverseDepsByName[dep] = append(reverseDepsByName[dep], stepName)
-		}
-	}
+func preProcessFlowSteps(
+	steps []v1alpha1base.BaseStep,
+	stepsByName map[string]v1alpha1base.BaseStep,
+	reverseDepsByName map[string][]string,
+) error {
 
 	err := propagateDockerfilePathDep(
 		stepsByName,

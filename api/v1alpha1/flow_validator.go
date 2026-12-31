@@ -7,8 +7,42 @@ import (
 	"github.com/jettisonproj/jettison-controller/internal/gitutil"
 )
 
-func (f Flow) validate(baseTrigger v1alpha1base.BaseTrigger, steps []v1alpha1base.BaseStep) error {
+func (f Flow) validate(
+	baseTrigger v1alpha1base.BaseTrigger,
+	steps []v1alpha1base.BaseStep,
+) (map[string]v1alpha1base.BaseStep, map[string][]string, error) {
 
+	if err := validateTriggerFields(baseTrigger); err != nil {
+		return nil, nil, err
+	}
+
+	if len(steps) == 0 {
+		return nil, nil, fmt.Errorf("steps cannot be empty")
+	}
+
+	stepsByName, err := validateStepFields(baseTrigger, steps)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	reverseDepsByName := make(map[string][]string)
+	for i := range steps {
+		stepName := steps[i].GetStepName()
+		dependsOn := steps[i].GetDependsOn()
+		for j := range dependsOn {
+			dep := dependsOn[j]
+			if _, foundStepDependency := stepsByName[dep]; !foundStepDependency {
+				return nil, nil, fmt.Errorf("did not find step dependency: %s", dep)
+			}
+
+			reverseDepsByName[dep] = append(reverseDepsByName[dep], stepName)
+		}
+	}
+
+	return stepsByName, reverseDepsByName, nil
+}
+
+func validateTriggerFields(baseTrigger v1alpha1base.BaseTrigger) error {
 	switch trigger := baseTrigger.(type) {
 	case *GitHubPullRequestTrigger:
 		if len(trigger.PullRequestEvents) == 0 {
@@ -35,33 +69,41 @@ func (f Flow) validate(baseTrigger v1alpha1base.BaseTrigger, steps []v1alpha1bas
 	default:
 		return fmt.Errorf("unknown trigger type: %T", trigger)
 	}
+	return nil
+}
 
-	if len(steps) == 0 {
-		return fmt.Errorf("steps cannot be empty")
-	}
-
+func validateStepFields(
+	baseTrigger v1alpha1base.BaseTrigger,
+	steps []v1alpha1base.BaseStep,
+) (map[string]v1alpha1base.BaseStep, error) {
+	stepsByName := make(map[string]v1alpha1base.BaseStep)
 	for i := range steps {
+		stepName := steps[i].GetStepName()
+		if _, foundStepName := stepsByName[stepName]; foundStepName {
+			return nil, fmt.Errorf("found duplicate step name: %s", stepName)
+		}
+		stepsByName[stepName] = steps[i]
+
 		switch step := steps[i].(type) {
 		case *DockerBuildStep:
 			continue
 		case *ArgoCDStep:
 			if err := validateRepoUrlForTrigger(step.RepoUrl, baseTrigger); err != nil {
-				return fmt.Errorf("failed to validate argocd repo url: %w", err)
+				return nil, fmt.Errorf("failed to validate argocd repo url: %w", err)
 			}
 		case *PreviewEnvStep:
 			if err := validateRepoUrlForTrigger(step.RepoUrl, baseTrigger); err != nil {
-				return fmt.Errorf("failed to validate preview env repo url: %w", err)
+				return nil, fmt.Errorf("failed to validate preview env repo url: %w", err)
 			}
 		case *GitHubCreatePrStep:
 			if err := validateRepoUrlForTrigger(step.RepoUrl, baseTrigger); err != nil {
-				return fmt.Errorf("failed to validate create pr repo url: %w", err)
+				return nil, fmt.Errorf("failed to validate create pr repo url: %w", err)
 			}
 		default:
-			return fmt.Errorf("unknown step type: %T", step)
+			return nil, fmt.Errorf("unknown step type: %T", step)
 		}
 	}
-
-	return nil
+	return stepsByName, nil
 }
 
 func validateRepoUrlForTrigger(repoUrl string, baseTrigger v1alpha1base.BaseTrigger) error {
