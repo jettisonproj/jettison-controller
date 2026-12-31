@@ -13,8 +13,10 @@ const (
 
 func GetRepoOrgName(repoUrl string) (string, string, error) {
 
-	// Accept repoUrls with and without the git suffix
-	repoUrl = strings.TrimSuffix(repoUrl, gitSuffix)
+	repoUrl, found := strings.CutSuffix(repoUrl, gitSuffix)
+	if !found {
+		return "", "", fmt.Errorf("invalid repoUrl suffix: %s", repoUrl)
+	}
 
 	// Currently, only GitHub and Gitea urls are supported
 	repoPath, found := strings.CutPrefix(repoUrl, githubPrefix)
@@ -39,4 +41,40 @@ func GetSourceRepoGlobs(repoOrg string) []string {
 	giteaSourceRepoGlob := fmt.Sprintf("%s%s/*", giteaPrefix, repoOrg)
 	sourceRepoGlobs := []string{githubSourceRepoGlob, giteaSourceRepoGlob}
 	return sourceRepoGlobs
+}
+
+func ValidateGithubRepoUrl(repoUrl string) error {
+	repoUrl, found := strings.CutSuffix(repoUrl, gitSuffix)
+	if !found {
+		return fmt.Errorf("invalid repoUrl suffix: %s", repoUrl)
+	}
+	repoPath, found := strings.CutPrefix(repoUrl, githubPrefix)
+	if !found {
+		return fmt.Errorf("invalid repoUrl prefix: %s", repoUrl)
+	}
+
+	repoUrlParts := strings.Split(repoPath, "/")
+	if len(repoUrlParts) != 2 {
+		return fmt.Errorf("invalid repoUrl path: %s", repoUrl)
+	}
+
+	return nil
+}
+
+func ValidateGiteaRepoUrl(repoUrl string) error {
+	repoUrl, found := strings.CutSuffix(repoUrl, gitSuffix)
+	if !found {
+		return fmt.Errorf("invalid repoUrl suffix: %s", repoUrl)
+	}
+	repoPath, found := strings.CutPrefix(repoUrl, giteaPrefix)
+	if !found {
+		return fmt.Errorf("invalid repoUrl prefix: %s", repoUrl)
+	}
+
+	repoUrlParts := strings.Split(repoPath, "/")
+	if len(repoUrlParts) != 2 {
+		return fmt.Errorf("invalid repoUrl path: %s", repoUrl)
+	}
+
+	return nil
 }
