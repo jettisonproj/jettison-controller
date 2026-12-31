@@ -27,6 +27,10 @@ func (f Flow) validate(
 	steps []v1alpha1base.BaseStep,
 ) (map[string]v1alpha1base.BaseStep, map[string][]string, error) {
 
+	if *f.Spec.ActiveDeadlineSeconds <= 0 {
+		return nil, nil, fmt.Errorf("activeDeadlineSeconds must be greater than 0 but got %d", *f.Spec.ActiveDeadlineSeconds)
+	}
+
 	if err := validateTriggerFields(baseTrigger); err != nil {
 		return nil, nil, err
 	}
