@@ -26,7 +26,7 @@ const (
 	// This works since it is assumed there is 1 trigger for each workflow.
 	// This is also consistent with the "on-exit" node which uses a consistent name
 	// See: https://github.com/jettisonproj/jettison-ui/blob/main/src/utils/workflowUtil.ts
-	triggerNodeName = "github-check-start"
+	triggerNodeName = v1alpha1.TriggerNodeName
 )
 
 func getInitialDAGTasks(flowTrigger v1alpha1base.BaseTrigger, workflowTemplates workflowtemplates.WorkflowTemplates) ([]workflowsv1.DAGTask, string, error) {

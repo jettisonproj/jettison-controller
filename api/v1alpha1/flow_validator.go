@@ -9,6 +9,17 @@ import (
 	"github.com/jettisonproj/jettison-controller/internal/gitutil"
 )
 
+const (
+	// The name of the DAG task which is added to each workflow for the trigger.
+	// Steps cannot use this name
+	TriggerNodeName = "github-check-start"
+
+	// The display node name of the DAG task Jettison UI uses.
+	// Steps cannot use this name
+	// See: https://github.com/jettisonproj/jettison-ui/blob/main/src/utils/workflowUtil.ts
+	exitNodeName = "on-exit"
+)
+
 func (f Flow) validate(
 	baseTrigger v1alpha1base.BaseTrigger,
 	steps []v1alpha1base.BaseStep,
@@ -88,6 +99,14 @@ func validateStepFields(
 		if _, foundStepName := stepsByName[stepName]; foundStepName {
 			return nil, fmt.Errorf("found duplicate step name: %s", stepName)
 		}
+
+		if stepName == TriggerNodeName {
+			return nil, fmt.Errorf("step name %s reserved for the trigger", stepName)
+		}
+		if stepName == exitNodeName {
+			return nil, fmt.Errorf("step name %s reserved for the exit node", stepName)
+		}
+
 		stepsByName[stepName] = steps[i]
 
 		switch step := steps[i].(type) {
