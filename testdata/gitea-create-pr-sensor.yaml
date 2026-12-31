@@ -9,18 +9,18 @@ spec:
     eventName: ghwebhook
     filters:
       data:
-      - path: headers.X-Github-Event
+      - path: headers.X-Github-Event.0
         type: string
         value:
-        - push
+        - ^push$
       - path: body.ref
         type: string
         value:
-        - refs/heads/main
+        - ^refs/heads/main$
       - path: body.repository.clone_url
         type: string
         value:
-        - http://gitea.gitea:3000/jettisonproj/deploy-steps.git
+        - ^http://gitea\.gitea:3000/jettisonproj/deploy-steps\.git$
   triggers:
   - template:
       name: flow-trigger

@@ -2,6 +2,7 @@ package sensorbuilder
 
 import (
 	"fmt"
+	"regexp"
 
 	eventsv1 "github.com/argoproj/argo-events/pkg/apis/events/v1alpha1"
 	v1alpha1 "github.com/jettisonproj/jettison-controller/api/v1alpha1"
@@ -20,24 +21,24 @@ func getSensorDependencies(flowTrigger v1alpha1base.BaseTrigger) ([]eventsv1.Eve
 			Filters: &eventsv1.EventDependencyFilter{
 				Data: []eventsv1.DataFilter{
 					{
-						Path:  "headers.X-Github-Event",
+						Path:  "headers.X-Github-Event.0",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{"pull_request"},
+						Value: []string{"^pull_request$"},
 					},
 					{
 						Path:  "body.action",
 						Type:  eventsv1.JSONTypeString,
-						Value: trigger.PullRequestEvents,
+						Value: quoteExactMetaAll(trigger.PullRequestEvents),
 					},
 					{
 						Path:  "body.pull_request.state",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{"open"},
+						Value: []string{"^open$"},
 					},
 					{
 						Path:  "body.repository.clone_url",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{trigger.RepoUrl},
+						Value: []string{quoteExactMeta(trigger.RepoUrl)},
 					},
 				},
 			},
@@ -51,19 +52,19 @@ func getSensorDependencies(flowTrigger v1alpha1base.BaseTrigger) ([]eventsv1.Eve
 			Filters: &eventsv1.EventDependencyFilter{
 				Data: []eventsv1.DataFilter{
 					{
-						Path:  "headers.X-Github-Event",
+						Path:  "headers.X-Github-Event.0",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{"push"},
+						Value: []string{"^push$"},
 					},
 					{
 						Path:  "body.ref",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{fmt.Sprintf("refs/heads/%s", *trigger.BaseRef)},
+						Value: []string{quoteExactMeta(fmt.Sprintf("refs/heads/%s", *trigger.BaseRef))},
 					},
 					{
 						Path:  "body.repository.clone_url",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{trigger.RepoUrl},
+						Value: []string{quoteExactMeta(trigger.RepoUrl)},
 					},
 				},
 			},
@@ -77,24 +78,24 @@ func getSensorDependencies(flowTrigger v1alpha1base.BaseTrigger) ([]eventsv1.Eve
 			Filters: &eventsv1.EventDependencyFilter{
 				Data: []eventsv1.DataFilter{
 					{
-						Path:  "headers.X-Github-Event",
+						Path:  "headers.X-Github-Event.0",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{"pull_request"},
+						Value: []string{"^pull_request$"},
 					},
 					{
 						Path:  "body.action",
 						Type:  eventsv1.JSONTypeString,
-						Value: trigger.PullRequestEvents,
+						Value: quoteExactMetaAll(trigger.PullRequestEvents),
 					},
 					{
 						Path:  "body.pull_request.state",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{"open"},
+						Value: []string{"^open$"},
 					},
 					{
 						Path:  "body.repository.clone_url",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{trigger.RepoUrl},
+						Value: []string{quoteExactMeta(trigger.RepoUrl)},
 					},
 				},
 			},
@@ -108,19 +109,19 @@ func getSensorDependencies(flowTrigger v1alpha1base.BaseTrigger) ([]eventsv1.Eve
 			Filters: &eventsv1.EventDependencyFilter{
 				Data: []eventsv1.DataFilter{
 					{
-						Path:  "headers.X-Github-Event",
+						Path:  "headers.X-Github-Event.0",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{"push"},
+						Value: []string{"^push$"},
 					},
 					{
 						Path:  "body.ref",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{fmt.Sprintf("refs/heads/%s", *trigger.BaseRef)},
+						Value: []string{quoteExactMeta(fmt.Sprintf("refs/heads/%s", *trigger.BaseRef))},
 					},
 					{
 						Path:  "body.repository.clone_url",
 						Type:  eventsv1.JSONTypeString,
-						Value: []string{trigger.RepoUrl},
+						Value: []string{quoteExactMeta(trigger.RepoUrl)},
 					},
 				},
 			},
@@ -130,4 +131,16 @@ func getSensorDependencies(flowTrigger v1alpha1base.BaseTrigger) ([]eventsv1.Eve
 		return nil, fmt.Errorf("unknown trigger type: %T", trigger)
 	}
 	return sensorDependencies, nil
+}
+
+func quoteExactMeta(s string) string {
+	return fmt.Sprintf("^%s$", regexp.QuoteMeta(s))
+}
+
+func quoteExactMetaAll(unquoted []string) []string {
+	quoted := make([]string, len(unquoted))
+	for i := range unquoted {
+		quoted[i] = quoteExactMeta(unquoted[i])
+	}
+	return quoted
 }
