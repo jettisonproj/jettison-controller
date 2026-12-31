@@ -17,7 +17,7 @@ limitations under the License.
 package v1alpha1
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -37,17 +37,17 @@ type FlowSpec struct {
 	ActiveDeadlineSeconds *int64 `json:"activeDeadlineSeconds,omitzero"`
 	// List of triggers for running the flow.
 	// See the concrete Trigger types in this package
-	Triggers []RawMessage `json:"triggers"`
+	Triggers []Value `json:"triggers"`
 	// List of steps to run for each trigger
 	// See the concrete Step types in this package
-	Steps []RawMessage `json:"steps"`
+	Steps []Value `json:"steps"`
 }
 
 // +kubebuilder:validation:Schemaless
 // +kubebuilder:pruning:PreserveUnknownFields
 // +kubebuilder:validation:Type=object
-type RawMessage struct {
-	json.RawMessage `json:",inline"`
+type Value struct {
+	jsontext.Value `json:",inline"`
 }
 
 // FlowStatus defines the observed state of Flow.
