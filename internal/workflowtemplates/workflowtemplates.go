@@ -56,7 +56,7 @@ func NewWorkflowTemplates(
 	)
 	// Deploy Step Image for ArgoCD Config Update
 	deployStepsArgoCDImage := fmt.Sprintf(
-		"%sjettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707",
+		"%sjettisonproj/deploy-steps/argocd:19f97065d98e928d3b94f683ed9429e46bdf203d",
 		imageRegistry,
 	)
 	// Deploy Step Image for Preview Env
