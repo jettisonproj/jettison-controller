@@ -231,7 +231,7 @@ func main() {
 		func(obj client.Object) []string {
 			item, ok := obj.(*corev1.Pod)
 			if !ok {
-				setupLog.Error(fmt.Errorf("unexpected type when indexing pod: %T", obj), "error indexing pod")
+				setupLog.Error(fmt.Errorf("unexpected type when indexing jettison-app for pod: %T", obj), "error indexing pod")
 				return nil
 			}
 			appLabel := item.ObjectMeta.Labels[webserver.JETTISON_APP_LABEL_KEY]
@@ -242,7 +242,37 @@ func main() {
 		},
 	)
 	if err != nil {
-		setupLog.Error(err, "unable to add pod indexer to manager")
+		setupLog.Error(err, "unable to add pod jettison-app indexer to manager")
+		os.Exit(1)
+	}
+
+	err = mgr.GetFieldIndexer().IndexField(
+		context.Background(),
+		&corev1.Pod{},
+		webserver.PREVIEW_ENV_INDEX_KEY,
+		func(obj client.Object) []string {
+			item, ok := obj.(*corev1.Pod)
+			if !ok {
+				setupLog.Error(fmt.Errorf("unexpected type when indexing preview-env for pod: %T", obj), "error indexing pod")
+				return nil
+			}
+			previewEnvRepoUrlLabel := item.ObjectMeta.Labels[webserver.PREVIEW_ENV_REPO_URL_LABEL_KEY]
+			if previewEnvRepoUrlLabel == "" {
+				return nil
+			}
+			previewEnvRepoPathLabel := item.ObjectMeta.Labels[webserver.PREVIEW_ENV_REPO_PATH_LABEL_KEY]
+			if previewEnvRepoPathLabel == "" {
+				return nil
+			}
+
+			return []string{webserver.GetPreviewEnvIndexValue(
+				previewEnvRepoUrlLabel,
+				previewEnvRepoPathLabel,
+			)}
+		},
+	)
+	if err != nil {
+		setupLog.Error(err, "unable to add pod preview-env indexer to manager")
 		os.Exit(1)
 	}
 

@@ -54,3 +54,12 @@ type PodResourceSubscription struct {
 	Namespace string `json:"namespace"`
 	Name      string `json:"name"`
 }
+
+// Resource subscription for preview env pod resources
+type PreviewEnvResourceSubscription struct {
+	BaseResourceSubscriptionFields
+
+	Namespace string `json:"namespace"`
+	RepoUrl   string `json:"repoUrl"`
+	RepoPath  string `json:"repoPath"`
+}
