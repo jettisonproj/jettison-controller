@@ -418,6 +418,59 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 					continue
 				}
 				s.handleResourceSubscriptionMessage(conn, podResourceSubscription)
+			case PREVIEW_ENV_SUBSCRIPTION_TYPE:
+				previewEnvResourceSubscription := PreviewEnvResourceSubscription{}
+				if err := json.Unmarshal(webMessage.MessageData, &previewEnvResourceSubscription, json.RejectUnknownMembers(true)); err != nil {
+					s.sendWebErrorAndClose(
+						conn,
+						err,
+						s.controllerPodNamespace,
+						s.controllerPodName,
+						webErrorKind,
+						fmt.Sprintf("failed to parse preview env resource subscription message: %s", string(message)),
+					)
+					continue
+				}
+
+				// Externally, clients send the user-facing repo url and repo path specified in the Flow.
+				// Due to label restrictions, the values are transformed when applied to Kubernetes labels.
+				// Do the conversion here now since the resource subscriptions will be looked up based on pod
+				// values later.
+				previewEnvRepoUrlLabel, err := toLabelValue(previewEnvResourceSubscription.RepoUrl)
+				if err != nil {
+					s.sendWebErrorAndClose(
+						conn,
+						err,
+						s.controllerPodNamespace,
+						s.controllerPodName,
+						webErrorKind,
+						fmt.Sprintf(
+							"failed to get subscription pods for preview env. Cannot parse repo url as label: %s",
+							previewEnvResourceSubscription.RepoUrl,
+						),
+					)
+					continue
+				}
+				previewEnvRepoPathLabel, err := toLabelValue(previewEnvResourceSubscription.RepoPath)
+				if err != nil {
+					s.sendWebErrorAndClose(
+						conn,
+						err,
+						s.controllerPodNamespace,
+						s.controllerPodName,
+						webErrorKind,
+						fmt.Sprintf(
+							"failed to get subscription pods for preview env. Cannot parse repo path as label: %s",
+							previewEnvResourceSubscription.RepoPath,
+						),
+					)
+					continue
+				}
+
+				previewEnvResourceSubscription.RepoUrl = previewEnvRepoUrlLabel
+				previewEnvResourceSubscription.RepoPath = previewEnvRepoPathLabel
+
+				s.handleResourceSubscriptionMessage(conn, previewEnvResourceSubscription)
 			default:
 				err := fmt.Errorf("unexpected subscription type %s", resourceSubscription.SubscriptionType)
 				s.sendWebErrorAndClose(
@@ -514,7 +567,7 @@ func (s *FlowWatcher) registerResourceSubscription(webConnResourceSubscription W
 		return
 	}
 
-	// Send the initial resources. Currently, only pod subscriptions are supported
+	// Send the initial resources
 	pods := &corev1.PodList{}
 	switch resourceSubscription := baseResourceSubscription.(type) {
 	case PodResourceSubscription:
@@ -534,6 +587,33 @@ func (s *FlowWatcher) registerResourceSubscription(webConnResourceSubscription W
 					"failed to get subscription pods: %s/%s",
 					resourceSubscription.Namespace,
 					resourceSubscription.Name,
+				),
+			)
+			return
+		}
+	case PreviewEnvResourceSubscription:
+		listOptions := ctrlclient.ListOptions{
+			Namespace: resourceSubscription.Namespace,
+			FieldSelector: fields.OneTermEqualSelector(
+				PREVIEW_ENV_INDEX_KEY,
+				GetPreviewEnvIndexValue(
+					resourceSubscription.RepoUrl,
+					resourceSubscription.RepoPath,
+				),
+			),
+		}
+		err := s.client.List(ctx, pods, &listOptions)
+		if err != nil {
+			s.sendWebErrorAndClose(
+				conn,
+				err,
+				s.controllerPodNamespace,
+				s.controllerPodName,
+				podListWebError,
+				fmt.Sprintf(
+					"failed to fetch subscription pods for preview env: repoUrl=%s repoPath=%s",
+					resourceSubscription.RepoUrl,
+					resourceSubscription.RepoPath,
 				),
 			)
 			return
@@ -588,17 +668,35 @@ func (s *FlowWatcher) unregisterConn(conn *WebConn) {
 func (s *FlowWatcher) notifyResourceSubscriptions(obj any) {
 	switch resource := obj.(type) {
 	case *corev1.Pod:
-		resourceSubscription := PodResourceSubscription{
+		listResource := corev1.PodList{Items: []corev1.Pod{*resource}}
+
+		podResourceSubscription := PodResourceSubscription{
 			SubscriptionType: POD_SUBSCRIPTION_TYPE,
 			Namespace:        resource.ObjectMeta.Namespace,
 			Name:             resource.Labels[JETTISON_APP_LABEL_KEY],
 		}
 
-		webConnSubscribers := s.connSubscriptions[resourceSubscription]
-		listResource := corev1.PodList{Items: []corev1.Pod{*resource}}
-		for webConn := range webConnSubscribers {
+		webConnPodSubscribers := s.connSubscriptions[podResourceSubscription]
+		for webConn := range webConnPodSubscribers {
 			if !s.conns[webConn] {
-				delete(webConnSubscribers, webConn)
+				delete(webConnPodSubscribers, webConn)
+				continue
+			}
+
+			s.sendConn(webConn, listResource)
+		}
+
+		previewEnvResourceSubscription := PreviewEnvResourceSubscription{
+			SubscriptionType: PREVIEW_ENV_SUBSCRIPTION_TYPE,
+			Namespace:        resource.ObjectMeta.Namespace,
+			RepoUrl:          resource.Labels[PREVIEW_ENV_REPO_URL_LABEL_KEY],
+			RepoPath:         resource.Labels[PREVIEW_ENV_REPO_PATH_LABEL_KEY],
+		}
+
+		webConnPreviewEnvSubscribers := s.connSubscriptions[previewEnvResourceSubscription]
+		for webConn := range webConnPreviewEnvSubscribers {
+			if !s.conns[webConn] {
+				delete(webConnPreviewEnvSubscribers, webConn)
 				continue
 			}
 
@@ -924,7 +1022,7 @@ func (s *FlowWatcher) onSubscriptionResourceAdd(obj any, isInInitialList bool) {
 			"name", resource.Name,
 			"isInInitialList", isInInitialList,
 		)
-		if resource.Labels[JETTISON_APP_LABEL_KEY] == "" {
+		if hasResourceSubscriptionLabels(resource) {
 			setupLog.Info(
 				"skip subscription resource add event for Pod due to missing label",
 			)
@@ -953,7 +1051,7 @@ func (s *FlowWatcher) onSubscriptionResourceUpdate(oldObj, newObj any) {
 			"namespace", newResource.Namespace,
 			"name", newResource.Name,
 		)
-		if newResource.Labels[JETTISON_APP_LABEL_KEY] == "" {
+		if hasResourceSubscriptionLabels(newResource) {
 			setupLog.Info(
 				"skip subscription resource update event for Pod due to missing label",
 			)
@@ -983,7 +1081,7 @@ func (s *FlowWatcher) onSubscriptionResourceDelete(obj any) {
 			"name", resource.Name,
 		)
 
-		if resource.Labels[JETTISON_APP_LABEL_KEY] == "" {
+		if hasResourceSubscriptionLabels(resource) {
 			setupLog.Info(
 				"skip subscription resource delete event for Pod due to missing label",
 			)
