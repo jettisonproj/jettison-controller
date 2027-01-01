@@ -126,8 +126,8 @@ type ArgoCDStep struct {
 	// Must be in canonical format, including the .git suffix
 	RepoUrl string `json:"repoUrl"`
 	// The path of the k8s resources to update in the ArgoCD config repo.
-	// This can be a directory such as dev, staging, prod. It can also be
-	// an individual file path
+	// This must be a directory containing the k8s manifests, such as dev,
+	// staging, prod
 	RepoPath string `json:"repoPath"`
 	// Optional base ref for the push event. This is typically the default
 	// branch name such as "main" or "master"
@@ -150,8 +150,8 @@ type PreviewEnvStep struct {
 	RepoUrl string `json:"repoUrl"`
 	// The path of the k8s resources to create. The step will give the resources unique
 	// names (e.g. with a pr number or commit sha suffix), so that they can be created
-	// for each PR. The RepoPath can be a directory such as "pr". It can also be an
-	// individual file path.
+	// for each PR. The RepoPath must be a directory containing the k8s manifests,
+	// such as "pr".
 	RepoPath string `json:"repoPath"`
 	// Optional base ref for the repo to clone. This is typically the default
 	// branch name such as "main" or "master"
