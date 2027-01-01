@@ -22,18 +22,35 @@ type ContainerLogMessageData struct {
 	ContainerName string `json:"containerName"`
 }
 
-type ResourceSubscription struct {
-	SubscriptionType string `json:"subscriptionType"`
-	Namespace        string `json:"namespace"`
-	Name             string `json:"name"`
-}
-
 type SyncApplicationMessageData struct {
 	Namespace string `json:"namespace"`
 	Name      string `json:"name"`
 }
 
 type RetryRolloutMessageData struct {
+	Namespace string `json:"namespace"`
+	Name      string `json:"name"`
+}
+
+// The common interface for resource subscriptions.
+// Can typically be casted to the concrete type
+type BaseResourceSubscription interface {
+	GetSubscriptionType() string
+}
+
+type BaseResourceSubscriptionFields struct {
+	SubscriptionType string `json:"subscriptionType"`
+}
+
+func (s BaseResourceSubscriptionFields) GetSubscriptionType() string {
+	return s.SubscriptionType
+}
+
+// Resource subscription for pods. The "name" here actually matches
+// on the jettison-app label instead of the pod name
+type PodResourceSubscription struct {
+	BaseResourceSubscriptionFields
+
 	Namespace string `json:"namespace"`
 	Name      string `json:"name"`
 }

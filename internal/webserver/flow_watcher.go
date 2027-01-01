@@ -65,7 +65,7 @@ type FlowWatcher struct {
 	subscribe chan WebConnResourceSubscription
 
 	// Keep track of subscriptions requested by websockets
-	connSubscriptions map[ResourceSubscription]map[*WebConn]bool
+	connSubscriptions map[BaseResourceSubscription]map[*WebConn]bool
 
 	// Sends notification to subscribers
 	notifySubscriptions chan any
@@ -90,7 +90,7 @@ type FlowWatcher struct {
 // Struct containing the data for a websocket to subscribe to resources
 type WebConnResourceSubscription struct {
 	conn                 *WebConn
-	resourceSubscription ResourceSubscription
+	resourceSubscription BaseResourceSubscription
 }
 
 func (s *FlowWatcher) run() {
@@ -390,8 +390,8 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 			s.handleContainerLogMessage(conn, containerLogMessageData)
 			continue
 		case RESOURCE_SUBSCRIPTION_MESSAGE_TYPE:
-			var resourceSubscription ResourceSubscription
-			if err := json.Unmarshal(webMessage.MessageData, &resourceSubscription, json.RejectUnknownMembers(true)); err != nil {
+			var resourceSubscription BaseResourceSubscriptionFields
+			if err := json.Unmarshal(webMessage.MessageData, &resourceSubscription); err != nil {
 				s.sendWebErrorAndClose(
 					conn,
 					err,
@@ -403,7 +403,33 @@ func (s *FlowWatcher) readConn(conn *WebConn) {
 				continue
 			}
 
-			s.handleResourceSubscriptionMessage(conn, resourceSubscription)
+			switch resourceSubscription.SubscriptionType {
+			case POD_SUBSCRIPTION_TYPE:
+				podResourceSubscription := PodResourceSubscription{}
+				if err := json.Unmarshal(webMessage.MessageData, &podResourceSubscription, json.RejectUnknownMembers(true)); err != nil {
+					s.sendWebErrorAndClose(
+						conn,
+						err,
+						s.controllerPodNamespace,
+						s.controllerPodName,
+						webErrorKind,
+						fmt.Sprintf("failed to parse pod resource subscription message: %s", string(message)),
+					)
+					continue
+				}
+				s.handleResourceSubscriptionMessage(conn, podResourceSubscription)
+			default:
+				err := fmt.Errorf("unexpected subscription type %s", resourceSubscription.SubscriptionType)
+				s.sendWebErrorAndClose(
+					conn,
+					err,
+					s.controllerPodNamespace,
+					s.controllerPodName,
+					webErrorKind,
+					"subscription type error",
+				)
+			}
+
 			continue
 		case SYNC_APPLICATION_MESSAGE_TYPE:
 			var syncApplicationMessageData SyncApplicationMessageData
@@ -475,38 +501,52 @@ func readWithLimit(conn *websocket.Conn) (int, []byte, error) {
 
 // Register the resource subscription for connection
 func (s *FlowWatcher) registerResourceSubscription(webConnResourceSubscription WebConnResourceSubscription) {
-	resourceSubscription := webConnResourceSubscription.resourceSubscription
+	baseResourceSubscription := webConnResourceSubscription.resourceSubscription
 	conn := webConnResourceSubscription.conn
 	ctx := conn.ctx
 	conn.log.Info("registering resource subscription for connection")
 
 	// First, check if already subscribed
-	if s.connSubscriptions[resourceSubscription] == nil {
-		s.connSubscriptions[resourceSubscription] = make(map[*WebConn]bool)
-	} else if s.connSubscriptions[resourceSubscription][conn] {
+	if s.connSubscriptions[baseResourceSubscription] == nil {
+		s.connSubscriptions[baseResourceSubscription] = make(map[*WebConn]bool)
+	} else if s.connSubscriptions[baseResourceSubscription][conn] {
 		conn.log.Info("connection already subscribed to resource. Skipping...")
 		return
 	}
 
 	// Send the initial resources. Currently, only pod subscriptions are supported
 	pods := &corev1.PodList{}
-	listOptions := ctrlclient.ListOptions{
-		Namespace:     resourceSubscription.Namespace,
-		FieldSelector: fields.OneTermEqualSelector(JETTISON_APP_INDEX_KEY, resourceSubscription.Name),
-	}
-	err := s.client.List(ctx, pods, &listOptions)
-	if err != nil {
+	switch resourceSubscription := baseResourceSubscription.(type) {
+	case PodResourceSubscription:
+		listOptions := ctrlclient.ListOptions{
+			Namespace:     resourceSubscription.Namespace,
+			FieldSelector: fields.OneTermEqualSelector(JETTISON_APP_INDEX_KEY, resourceSubscription.Name),
+		}
+		err := s.client.List(ctx, pods, &listOptions)
+		if err != nil {
+			s.sendWebErrorAndClose(
+				conn,
+				err,
+				resourceSubscription.Namespace,
+				resourceSubscription.Name,
+				podListWebError,
+				fmt.Sprintf(
+					"failed to get subscription pods: %s/%s",
+					resourceSubscription.Namespace,
+					resourceSubscription.Name,
+				),
+			)
+			return
+		}
+	default:
+		err := fmt.Errorf("unknown resource subscription type: %T", baseResourceSubscription)
 		s.sendWebErrorAndClose(
 			conn,
 			err,
-			resourceSubscription.Namespace,
-			resourceSubscription.Name,
+			s.controllerPodNamespace,
+			s.controllerPodName,
 			podListWebError,
-			fmt.Sprintf(
-				"failed to get subscription pods: %s/%s",
-				resourceSubscription.Namespace,
-				resourceSubscription.Name,
-			),
+			"failed to subscribe",
 		)
 		return
 	}
@@ -514,7 +554,7 @@ func (s *FlowWatcher) registerResourceSubscription(webConnResourceSubscription W
 	s.sendConn(conn, pods)
 
 	// Register the connection to send subscription updates
-	s.connSubscriptions[resourceSubscription][conn] = true
+	s.connSubscriptions[baseResourceSubscription][conn] = true
 }
 
 // Unregister the connection
@@ -548,7 +588,7 @@ func (s *FlowWatcher) unregisterConn(conn *WebConn) {
 func (s *FlowWatcher) notifyResourceSubscriptions(obj any) {
 	switch resource := obj.(type) {
 	case *corev1.Pod:
-		resourceSubscription := ResourceSubscription{
+		resourceSubscription := PodResourceSubscription{
 			SubscriptionType: POD_SUBSCRIPTION_TYPE,
 			Namespace:        resource.ObjectMeta.Namespace,
 			Name:             resource.Labels[JETTISON_APP_LABEL_KEY],

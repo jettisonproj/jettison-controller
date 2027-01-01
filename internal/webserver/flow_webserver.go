@@ -133,7 +133,7 @@ func (s *FlowWebServer) SetupWithManager(mgr ctrl.Manager) error {
 		unregister:             make(chan *WebConn),
 		conns:                  make(map[*WebConn]bool),
 		subscribe:              make(chan WebConnResourceSubscription),
-		connSubscriptions:      make(map[ResourceSubscription]map[*WebConn]bool),
+		connSubscriptions:      make(map[BaseResourceSubscription]map[*WebConn]bool),
 		notifySubscriptions:    make(chan any),
 		mysqlWorkflows:         mysqlWorkflows,
 		kubeClient:             kubeClient,
