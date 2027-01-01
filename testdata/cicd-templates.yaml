@@ -232,7 +232,7 @@ spec:
       - name: argocd-app-namespace
       - name: argocd-app-name
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707"
+      image: "ghcr.io/jettisonproj/deploy-steps/argocd:5be066524a2b52dadca029cc59a2f19ee3982c3c"
       command:
       - "./deploy-step-argocd.sh"
       args:
@@ -298,7 +298,7 @@ spec:
       - name: argocd-app-namespace
       - name: argocd-app-name
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707"
+      image: "ghcr.io/jettisonproj/deploy-steps/argocd:5be066524a2b52dadca029cc59a2f19ee3982c3c"
       command:
       - "./deploy-step-argocd.sh"
       args:
