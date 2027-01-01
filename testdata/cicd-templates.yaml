@@ -355,6 +355,10 @@ spec:
       - name: image-repo
       - name: build-revision
       - name: dockerfile-dir
+      - name: pr-number
+      # workflow-url - the url to the Argo Workflow UI of this workflow run
+      - name: workflow-url
+        value: "https://argo.osoriano.com/workflows/{{workflow.namespace}}/{{workflow.name}}"
       - name: image-registry
         value: "ghcr.io/"
     container:
@@ -376,6 +380,10 @@ spec:
       - "{{inputs.parameters.build-revision}}"
       - "--image-repo-suffix"
       - "{{inputs.parameters.dockerfile-dir}}"
+      - "--pr-number"
+      - "{{inputs.parameters.pr-number}}"
+      - "--workflow-url"
+      - "{{inputs.parameters.workflow-url}}"
   # deploy-step-create-github-pr
   # Create a GitHub PR after substituting the image tags in the specified
   # repo and files

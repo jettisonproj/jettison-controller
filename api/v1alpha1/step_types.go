@@ -149,7 +149,7 @@ type PreviewEnvStep struct {
 	// Must be in canonical format, including the .git suffix
 	RepoUrl string `json:"repoUrl"`
 	// The path of the k8s resources to create. The step will give the resources unique
-	// names (e.g. with a pr number or commit sha suffix), so that they can be created
+	// names (e.g. with a pr number and commit sha suffix), so that they can be created
 	// for each PR. The RepoPath must be a directory containing the k8s manifests,
 	// such as "pr".
 	RepoPath string `json:"repoPath"`

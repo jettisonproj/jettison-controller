@@ -475,6 +475,10 @@ func getWorkflowTemplateDAGTasks(flowTrigger v1alpha1base.BaseTrigger, flowSteps
 							Name:  "dockerfile-dir",
 							Value: workflowsv1.AnyStringPtr(dockerfileDir),
 						},
+						{
+							Name:  "pr-number",
+							Value: workflowsv1.AnyStringPtr("{{inputs.parameters.revision-number}}"),
+						},
 					},
 				},
 				TemplateRef: &workflowsv1.TemplateRef{
