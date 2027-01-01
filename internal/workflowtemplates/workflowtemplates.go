@@ -61,7 +61,7 @@ func NewWorkflowTemplates(
 	)
 	// Deploy Step Image for Preview Env
 	deployStepsPreviewEnvImage := fmt.Sprintf(
-		"%sjettisonproj/deploy-steps/preview-env:d4df24c465874c02ce2afa37635163c6fd4625d4",
+		"%sjettisonproj/deploy-steps/preview-env:5be066524a2b52dadca029cc59a2f19ee3982c3c",
 		imageRegistry,
 	)
 	// Deploy Step Image for Docker Build Diff Check
