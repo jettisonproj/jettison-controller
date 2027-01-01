@@ -56,12 +56,12 @@ func NewWorkflowTemplates(
 	)
 	// Deploy Step Image for ArgoCD Config Update
 	deployStepsArgoCDImage := fmt.Sprintf(
-		"%sjettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707",
+		"%sjettisonproj/deploy-steps/argocd:5be066524a2b52dadca029cc59a2f19ee3982c3c",
 		imageRegistry,
 	)
 	// Deploy Step Image for Preview Env
 	deployStepsPreviewEnvImage := fmt.Sprintf(
-		"%sjettisonproj/deploy-steps/preview-env:d4df24c465874c02ce2afa37635163c6fd4625d4",
+		"%sjettisonproj/deploy-steps/preview-env:ecf0a71c39236b0dd1a1f1876a3804a7fcd8b9bc",
 		imageRegistry,
 	)
 	// Deploy Step Image for Docker Build Diff Check
@@ -625,7 +625,7 @@ func NewWorkflowTemplates(
 	// deploy-step-preview-env
 	// Deploy an image revision to the ephemeral/preview resources.
 	// Uses the specified deploy-repo as the base manifests. Names will
-	// be substituted (e.g. with pr number or commit sha suffix) to ensure
+	// be substituted (e.g. with pr number and commit sha suffix) to ensure
 	// they are unique and can be deployed on each PR
 	previewEnvTemplate := workflowsv1.Template{
 		Name: "deploy-step-preview-env",
@@ -655,6 +655,15 @@ func NewWorkflowTemplates(
 				{
 					Name: "dockerfile-dir",
 				},
+				// pr-number - the number of the PR that triggered the workflow
+				{
+					Name: "pr-number",
+				},
+				// workflow-url - the url to the Argo Workflow UI of this workflow run
+				{
+					Name:  "workflow-url",
+					Value: workflowsv1.AnyStringPtr("https://argo.osoriano.com/workflows/{{workflow.namespace}}/{{workflow.name}}"),
+				},
 				// image-registry - the image registry which will be applied on the base manifests
 				{
 					Name:  "image-registry",
@@ -675,6 +684,8 @@ func NewWorkflowTemplates(
 				"--image-repo-prefix", "{{inputs.parameters.image-repo}}",
 				"--image-tag", "{{inputs.parameters.build-revision}}",
 				"--image-repo-suffix", "{{inputs.parameters.dockerfile-dir}}",
+				"--pr-number", "{{inputs.parameters.pr-number}}",
+				"--workflow-url", "{{inputs.parameters.workflow-url}}",
 			},
 		},
 	}

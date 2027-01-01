@@ -232,7 +232,7 @@ spec:
       - name: argocd-app-namespace
       - name: argocd-app-name
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707"
+      image: "ghcr.io/jettisonproj/deploy-steps/argocd:5be066524a2b52dadca029cc59a2f19ee3982c3c"
       command:
       - "./deploy-step-argocd.sh"
       args:
@@ -298,7 +298,7 @@ spec:
       - name: argocd-app-namespace
       - name: argocd-app-name
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/argocd:4ddfd877eaca18adb0f78538c474b9f845df2707"
+      image: "ghcr.io/jettisonproj/deploy-steps/argocd:5be066524a2b52dadca029cc59a2f19ee3982c3c"
       command:
       - "./deploy-step-argocd.sh"
       args:
@@ -355,10 +355,14 @@ spec:
       - name: image-repo
       - name: build-revision
       - name: dockerfile-dir
+      - name: pr-number
+      # workflow-url - the url to the Argo Workflow UI of this workflow run
+      - name: workflow-url
+        value: "https://argo.osoriano.com/workflows/{{workflow.namespace}}/{{workflow.name}}"
       - name: image-registry
         value: "ghcr.io/"
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:d4df24c465874c02ce2afa37635163c6fd4625d4"
+      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:ecf0a71c39236b0dd1a1f1876a3804a7fcd8b9bc"
       command:
       - "./deploy-step-preview-env.sh"
       args:
@@ -376,6 +380,10 @@ spec:
       - "{{inputs.parameters.build-revision}}"
       - "--image-repo-suffix"
       - "{{inputs.parameters.dockerfile-dir}}"
+      - "--pr-number"
+      - "{{inputs.parameters.pr-number}}"
+      - "--workflow-url"
+      - "{{inputs.parameters.workflow-url}}"
   # deploy-step-create-github-pr
   # Create a GitHub PR after substituting the image tags in the specified
   # repo and files
