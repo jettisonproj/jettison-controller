@@ -62,7 +62,7 @@ func NewWorkflowTemplates(
 	)
 	// Deploy Step Image for Preview Env
 	deployStepsPreviewEnvImage := fmt.Sprintf(
-		"%sjettisonproj/deploy-steps/preview-env:8978ce8c7339261761e8593178f0d0db7cb654ae",
+		"%sjettisonproj/deploy-steps/preview-env:c71828069f4f54bb48017ef3bf2be26b9a13b417",
 		imageRegistry,
 	)
 	// Deploy Step Image for Docker Build Diff Check
@@ -645,6 +645,7 @@ func NewWorkflowTemplates(
 					Name: "resource-path",
 				},
 				// image-repo - the target image repo prefix which will be applied on the base manifests
+				// This is also the short name of the repo containing the PR to comment on
 				{
 					Name: "image-repo",
 				},
@@ -675,6 +676,11 @@ func NewWorkflowTemplates(
 					Name:  "preview-url-protocol",
 					Value: workflowsv1.AnyStringPtr("https"),
 				},
+				// github-app-id - app id used for commenting on the PR
+				{
+					Name:  "github-app-id",
+					Value: workflowsv1.AnyStringPtr(githubAppId),
+				},
 			},
 		},
 		Container: &corev1.Container{
@@ -694,6 +700,25 @@ func NewWorkflowTemplates(
 				"--pr-number", "{{inputs.parameters.pr-number}}",
 				"--workflow-url", "{{inputs.parameters.workflow-url}}",
 				"--preview-url-protocol", "{{inputs.parameters.preview-url-protocol}}",
+				"--pr-repo-short-name", "{{inputs.parameters.image-repo}}",
+				"--app-id", "{{inputs.parameters.github-app-id}}",
+				"--key-path", "/github-key/private-key.pem",
+			},
+			VolumeMounts: []corev1.VolumeMount{
+				{
+					// Mount the configuration so we can comment on the GitHub PR
+					Name:      "github-key",
+					MountPath: "/github-key",
+				},
+			},
+		},
+		Volumes: []corev1.Volume{
+			// Mount the configuration so we can comment on the GitHub PR
+			{
+				Name: "github-key",
+				Secret: &corev1.SecretVolumeSource{
+					SecretName: "github-key",
+				},
 			},
 		},
 	}
@@ -720,6 +745,7 @@ func NewWorkflowTemplates(
 					Name: "resource-path",
 				},
 				// image-repo - the target image repo prefix which will be applied on the base manifests
+				// This is also the short name of the repo containing the PR to comment on
 				{
 					Name: "image-repo",
 				},
@@ -769,6 +795,25 @@ func NewWorkflowTemplates(
 				"--pr-number", "{{inputs.parameters.pr-number}}",
 				"--workflow-url", "{{inputs.parameters.workflow-url}}",
 				"--preview-url-protocol", "{{inputs.parameters.preview-url-protocol}}",
+				"--pr-repo-short-name", "{{inputs.parameters.image-repo}}",
+				"--gitea-base-url", "http://gitea.gitea:3000",
+				"--config-path", "/gitea-key/config.json",
+			},
+			VolumeMounts: []corev1.VolumeMount{
+				{
+					// Mount the configuration so we can comment on the Gitea PR
+					Name:      "gitea-key",
+					MountPath: "/gitea-key",
+				},
+			},
+		},
+		Volumes: []corev1.Volume{
+			// Mount the configuration so we can comment on the Gitea PR
+			{
+				Name: "gitea-key",
+				Secret: &corev1.SecretVolumeSource{
+					SecretName: "gitea-key",
+				},
 			},
 		},
 	}
