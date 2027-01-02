@@ -343,10 +343,10 @@ spec:
     synchronization:
       mutexes:
         - name: "{{inputs.parameters.deploy-repo}}/{{inputs.parameters.resource-path}}"
-  # deploy-step-preview-env
+  # deploy-step-github-preview-env
   # Deploy an image revision to the ephemeral/preview resources, using
   # the specified deploy-repo as the base manifests
-  - name: deploy-step-preview-env
+  - name: deploy-step-github-preview-env
     inputs:
       parameters:
       - name: deploy-repo
@@ -361,11 +361,15 @@ spec:
         value: "https://argo.osoriano.com/workflows/{{workflow.namespace}}/{{workflow.name}}"
       - name: image-registry
         value: "ghcr.io/"
+      # preview-url-protocol - the protocol used to access HTTPRoute hostnames. Either 'http' or 'https'
+      - name: preview-url-protocol
+        value: "https"
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:ecf0a71c39236b0dd1a1f1876a3804a7fcd8b9bc"
+      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:3f17a9cc3889221610488114ed8ea9fd4c76933a"
       command:
       - "./deploy-step-preview-env.sh"
       args:
+      - "github"
       - "--repo-url"
       - "{{inputs.parameters.deploy-repo}}"
       - "--repo-branch"
@@ -384,6 +388,55 @@ spec:
       - "{{inputs.parameters.pr-number}}"
       - "--workflow-url"
       - "{{inputs.parameters.workflow-url}}"
+      - "--preview-url-protocol"
+      - "{{inputs.parameters.preview-url-protocol}}"
+  # deploy-step-gitea-preview-env
+  # Deploy an image revision to the ephemeral/preview resources, using
+  # the specified deploy-repo as the base manifests
+  - name: deploy-step-gitea-preview-env
+    inputs:
+      parameters:
+      - name: deploy-repo
+      - name: deploy-revision
+      - name: resource-path
+      - name: image-repo
+      - name: build-revision
+      - name: dockerfile-dir
+      - name: pr-number
+      # workflow-url - the url to the Argo Workflow UI of this workflow run
+      - name: workflow-url
+        value: "http://argo.localhost/workflows/{{workflow.namespace}}/{{workflow.name}}"
+      - name: image-registry
+        value: "ghcr.io/"
+      # preview-url-protocol - the protocol used to access HTTPRoute hostnames. Either 'http' or 'https'
+      - name: preview-url-protocol
+        value: "http"
+    container:
+      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:3f17a9cc3889221610488114ed8ea9fd4c76933a"
+      command:
+      - "./deploy-step-preview-env.sh"
+      args:
+      - "gitea"
+      - "--repo-url"
+      - "{{inputs.parameters.deploy-repo}}"
+      - "--repo-branch"
+      - "{{inputs.parameters.deploy-revision}}"
+      - "--resource-path"
+      - "{{inputs.parameters.resource-path}}"
+      - "--image-registry"
+      - "{{inputs.parameters.image-registry}}"
+      - "--image-repo-prefix"
+      - "{{inputs.parameters.image-repo}}"
+      - "--image-tag"
+      - "{{inputs.parameters.build-revision}}"
+      - "--image-repo-suffix"
+      - "{{inputs.parameters.dockerfile-dir}}"
+      - "--pr-number"
+      - "{{inputs.parameters.pr-number}}"
+      - "--workflow-url"
+      - "{{inputs.parameters.workflow-url}}"
+      - "--preview-url-protocol"
+      - "{{inputs.parameters.preview-url-protocol}}"
   # deploy-step-create-github-pr
   # Create a GitHub PR after substituting the image tags in the specified
   # repo and files

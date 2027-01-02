@@ -36,7 +36,8 @@ type WorkflowTemplates struct {
 	DockerBuildTemplate         workflowsv1.Template
 	ArgoCDGithubTemplate        workflowsv1.Template
 	ArgoCDGiteaTemplate         workflowsv1.Template
-	PreviewEnvTemplate          workflowsv1.Template
+	GitHubPreviewEnvTemplate    workflowsv1.Template
+	GiteaPreviewEnvTemplate     workflowsv1.Template
 	GitHubCreatePrTemplate      workflowsv1.Template
 	GiteaCreatePrTemplate       workflowsv1.Template
 	GitHubCheckCompleteTemplate workflowsv1.Template
@@ -61,7 +62,7 @@ func NewWorkflowTemplates(
 	)
 	// Deploy Step Image for Preview Env
 	deployStepsPreviewEnvImage := fmt.Sprintf(
-		"%sjettisonproj/deploy-steps/preview-env:ecf0a71c39236b0dd1a1f1876a3804a7fcd8b9bc",
+		"%sjettisonproj/deploy-steps/preview-env:3f17a9cc3889221610488114ed8ea9fd4c76933a",
 		imageRegistry,
 	)
 	// Deploy Step Image for Docker Build Diff Check
@@ -622,13 +623,13 @@ func NewWorkflowTemplates(
 		},
 	}
 
-	// deploy-step-preview-env
+	// deploy-step-github-preview-env
 	// Deploy an image revision to the ephemeral/preview resources.
 	// Uses the specified deploy-repo as the base manifests. Names will
 	// be substituted (e.g. with pr number and commit sha suffix) to ensure
 	// they are unique and can be deployed on each PR
-	previewEnvTemplate := workflowsv1.Template{
-		Name: "deploy-step-preview-env",
+	githubPreviewEnvTemplate := workflowsv1.Template{
+		Name: "deploy-step-github-preview-env",
 		Inputs: workflowsv1.Inputs{
 			Parameters: []workflowsv1.Parameter{
 				// deploy-repo - the repo containing the base manifest configs
@@ -669,6 +670,11 @@ func NewWorkflowTemplates(
 					Name:  "image-registry",
 					Value: workflowsv1.AnyStringPtr(imageRegistry),
 				},
+				// preview-url-protocol - the protocol used to access HTTPRoute hostnames. Either 'http' or 'https'
+				{
+					Name:  "preview-url-protocol",
+					Value: workflowsv1.AnyStringPtr("https"),
+				},
 			},
 		},
 		Container: &corev1.Container{
@@ -677,6 +683,7 @@ func NewWorkflowTemplates(
 				"./deploy-step-preview-env.sh",
 			},
 			Args: []string{
+				"github",
 				"--repo-url", "{{inputs.parameters.deploy-repo}}",
 				"--repo-branch", "{{inputs.parameters.deploy-revision}}",
 				"--resource-path", "{{inputs.parameters.resource-path}}",
@@ -686,6 +693,82 @@ func NewWorkflowTemplates(
 				"--image-repo-suffix", "{{inputs.parameters.dockerfile-dir}}",
 				"--pr-number", "{{inputs.parameters.pr-number}}",
 				"--workflow-url", "{{inputs.parameters.workflow-url}}",
+				"--preview-url-protocol", "{{inputs.parameters.preview-url-protocol}}",
+			},
+		},
+	}
+
+	// deploy-step-gitea-preview-env
+	// Deploy an image revision to the ephemeral/preview resources.
+	// Uses the specified deploy-repo as the base manifests. Names will
+	// be substituted (e.g. with pr number and commit sha suffix) to ensure
+	// they are unique and can be deployed on each PR
+	giteaPreviewEnvTemplate := workflowsv1.Template{
+		Name: "deploy-step-gitea-preview-env",
+		Inputs: workflowsv1.Inputs{
+			Parameters: []workflowsv1.Parameter{
+				// deploy-repo - the repo containing the base manifest configs
+				{
+					Name: "deploy-repo",
+				},
+				// deploy-revision - the deploy-repo revision to clone
+				{
+					Name: "deploy-revision",
+				},
+				// resource-path - the path containing the base manifest configs
+				{
+					Name: "resource-path",
+				},
+				// image-repo - the target image repo prefix which will be applied on the base manifests
+				{
+					Name: "image-repo",
+				},
+				// build-revision - the target build revision which will be applied on the base manifests
+				{
+					Name: "build-revision",
+				},
+				// dockerfile-dir - the target image repo suffix which will be applied on the base manifests
+				{
+					Name: "dockerfile-dir",
+				},
+				// pr-number - the number of the PR that triggered the workflow
+				{
+					Name: "pr-number",
+				},
+				// workflow-url - the url to the Argo Workflow UI of this workflow run
+				{
+					Name:  "workflow-url",
+					Value: workflowsv1.AnyStringPtr("http://argo.localhost/workflows/{{workflow.namespace}}/{{workflow.name}}"),
+				},
+				// image-registry - the image registry which will be applied on the base manifests
+				{
+					Name:  "image-registry",
+					Value: workflowsv1.AnyStringPtr(imageRegistry),
+				},
+				// preview-url-protocol - the protocol used to access HTTPRoute hostnames. Either 'http' or 'https'
+				{
+					Name:  "preview-url-protocol",
+					Value: workflowsv1.AnyStringPtr("http"),
+				},
+			},
+		},
+		Container: &corev1.Container{
+			Image: deployStepsPreviewEnvImage,
+			Command: []string{
+				"./deploy-step-preview-env.sh",
+			},
+			Args: []string{
+				"gitea",
+				"--repo-url", "{{inputs.parameters.deploy-repo}}",
+				"--repo-branch", "{{inputs.parameters.deploy-revision}}",
+				"--resource-path", "{{inputs.parameters.resource-path}}",
+				"--image-registry", "{{inputs.parameters.image-registry}}",
+				"--image-repo-prefix", "{{inputs.parameters.image-repo}}",
+				"--image-tag", "{{inputs.parameters.build-revision}}",
+				"--image-repo-suffix", "{{inputs.parameters.dockerfile-dir}}",
+				"--pr-number", "{{inputs.parameters.pr-number}}",
+				"--workflow-url", "{{inputs.parameters.workflow-url}}",
+				"--preview-url-protocol", "{{inputs.parameters.preview-url-protocol}}",
 			},
 		},
 	}
@@ -1023,7 +1106,8 @@ func NewWorkflowTemplates(
 		DockerBuildTemplate:         dockerBuildTemplate,
 		ArgoCDGithubTemplate:        argoCDGithubTemplate,
 		ArgoCDGiteaTemplate:         argoCDGiteaTemplate,
-		PreviewEnvTemplate:          previewEnvTemplate,
+		GitHubPreviewEnvTemplate:    githubPreviewEnvTemplate,
+		GiteaPreviewEnvTemplate:     giteaPreviewEnvTemplate,
 		GitHubCreatePrTemplate:      githubCreatePrTemplate,
 		GiteaCreatePrTemplate:       giteaCreatePrTemplate,
 		GiteaCheckCompleteTemplate:  giteaCheckCompleteTemplate,
@@ -1040,7 +1124,8 @@ func NewWorkflowTemplates(
 					dockerBuildTemplate,
 					argoCDGithubTemplate,
 					argoCDGiteaTemplate,
-					previewEnvTemplate,
+					githubPreviewEnvTemplate,
+					giteaPreviewEnvTemplate,
 					githubCreatePrTemplate,
 					giteaCreatePrTemplate,
 					githubCheckCompleteTemplate,
