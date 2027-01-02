@@ -365,7 +365,7 @@ spec:
       - name: preview-url-protocol
         value: "https"
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:3f17a9cc3889221610488114ed8ea9fd4c76933a"
+      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:8978ce8c7339261761e8593178f0d0db7cb654ae"
       command:
       - "./deploy-step-preview-env.sh"
       args:
@@ -412,7 +412,7 @@ spec:
       - name: preview-url-protocol
         value: "http"
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:3f17a9cc3889221610488114ed8ea9fd4c76933a"
+      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:8978ce8c7339261761e8593178f0d0db7cb654ae"
       command:
       - "./deploy-step-preview-env.sh"
       args:
