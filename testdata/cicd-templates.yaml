@@ -364,8 +364,11 @@ spec:
       # preview-url-protocol - the protocol used to access HTTPRoute hostnames. Either 'http' or 'https'
       - name: preview-url-protocol
         value: "https"
+      # github-app-id - app id used for commenting on the PR
+      - name: github-app-id
+        value: "1682308"
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:8978ce8c7339261761e8593178f0d0db7cb654ae"
+      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:c71828069f4f54bb48017ef3bf2be26b9a13b417"
       command:
       - "./deploy-step-preview-env.sh"
       args:
@@ -390,6 +393,20 @@ spec:
       - "{{inputs.parameters.workflow-url}}"
       - "--preview-url-protocol"
       - "{{inputs.parameters.preview-url-protocol}}"
+      - "--pr-repo-short-name"
+      - "{{inputs.parameters.image-repo}}"
+      - "--app-id"
+      - "{{inputs.parameters.github-app-id}}"
+      - "--key-path"
+      - "/github-key/private-key.pem"
+      volumeMounts:
+      - name: github-key
+        mountPath: /github-key
+    # Mount the configuration so we can comment on the PR.
+    volumes:
+    - name: github-key
+      secret:
+        secretName: github-key
   # deploy-step-gitea-preview-env
   # Deploy an image revision to the ephemeral/preview resources, using
   # the specified deploy-repo as the base manifests
@@ -412,7 +429,7 @@ spec:
       - name: preview-url-protocol
         value: "http"
     container:
-      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:8978ce8c7339261761e8593178f0d0db7cb654ae"
+      image: "ghcr.io/jettisonproj/deploy-steps/preview-env:c71828069f4f54bb48017ef3bf2be26b9a13b417"
       command:
       - "./deploy-step-preview-env.sh"
       args:
@@ -437,6 +454,20 @@ spec:
       - "{{inputs.parameters.workflow-url}}"
       - "--preview-url-protocol"
       - "{{inputs.parameters.preview-url-protocol}}"
+      - "--pr-repo-short-name"
+      - "{{inputs.parameters.image-repo}}"
+      - "--gitea-base-url"
+      - "http://gitea.gitea:3000"
+      - "--config-path"
+      - "/gitea-key/config.json"
+      volumeMounts:
+      - name: gitea-key
+        mountPath: /gitea-key
+    # Mount the configuration so we can comment on the PR.
+    volumes:
+    - name: gitea-key
+      secret:
+        secretName: gitea-key
   # deploy-step-create-github-pr
   # Create a GitHub PR after substituting the image tags in the specified
   # repo and files
